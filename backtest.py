@@ -39,13 +39,14 @@ def total_return(px, divs):
     return px * f.cumprod()
 
 
-def run(strat, data, divs=None, offset=0):
-    """offset = trading days after month-end to rebalance (used for tranching)."""
+def run(strat, data, divs=None, offset=0, freq="M"):
+    """offset = trading days after month-end to rebalance (used for tranching); freq "W" = every week's last day."""
     syms = list(dict.fromkeys(strat.UNIVERSE + [strat.CASH]))
     px = pd.DataFrame({s: data[s]["close"] for s in syms}).dropna()
     op = pd.DataFrame({s: data[s]["open"] for s in syms}).reindex(px.index)
     sig = total_return(px, divs); idx = px.index
-    me = np.where(idx.month[:-1] != idx.month[1:])[0]
+    wk = idx.to_period("W")
+    me = np.where((idx.month[:-1] != idx.month[1:]) if freq == "M" else (wk[:-1] != wk[1:]))[0]
     month_end = set(idx[np.minimum(me + offset, len(idx) - 1)])
     shares = pd.Series(0.0, index=syms); cash = CAP0; ntr = 0; pending = None; eq = {}
     for i, d in enumerate(idx):

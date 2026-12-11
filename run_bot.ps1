@@ -6,7 +6,7 @@ Start-Transcript -Append -Path "logs\run_bot.log" | Out-Null
 "==== $(Get-Date -Format s) ===="
 $py = "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\python.exe"
 & $py fetch_free.py
-& $py alpaca_trade.py --only-if-month-end --execute
+& $py alpaca_trade.py --only-if-rebalance-day --execute
 & $py backtest.py --tranches 4
 & $py dashboard.py
 & $py paper_status.py

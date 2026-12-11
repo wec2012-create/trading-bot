@@ -1,9 +1,8 @@
-"""Rebalance an Alpaca PAPER account to the bot's target portfolio (bot_signal.py).
+﻿"""Rebalance an Alpaca PAPER account to the bot's target portfolio (bot_signal.py).
 
   python alpaca_trade.py                       # dry run: show account, targets and the orders it WOULD send
   python alpaca_trade.py --execute             # send the orders (market, day; queued for next open if closed)
-  python alpaca_trade.py --only-if-month-end --execute   # for scheduling: acts only on the last trading
-                                                         # day of the month, after the close
+  python alpaca_trade.py --only-if-rebalance-day --execute   # for scheduling: acts only after the close on\n                                                             # month-end and +5/+10/+15 trading days (BAA tranches)
 Keys: env ALPACA_API_KEY / ALPACA_SECRET_KEY (paper keys from app.alpaca.markets -> Paper -> API Keys).
 Paper-only: the client is hard-wired to paper=True; there is no live-trading switch."""
 import argparse, csv, datetime as dt, math, os, sys
@@ -22,27 +21,32 @@ def client():
     return TradingClient(k, s, paper=True)
 
 
-def is_month_end_after_close(c):
+def schedule_today(c):
+    """(is_rebalance_day, is_month_end, reason). Rebalance days = month-end and 5/10/15 trading days after it
+    (BAA tranche refreshes), from Alpaca's market calendar. Must be run after the close."""
     today = dt.date.today()
-    cal = c.get_calendar(GetCalendarRequest(start=today, end=today + dt.timedelta(days=10)))
-    days = [x.date for x in cal]
-    if not days or days[0] != today: return False, "not a trading day"
-    if len(days) > 1 and days[1].month == today.month: return False, "not the last trading day of the month"
-    if c.get_clock().is_open: return False, "market still open: run after the close"
-    return True, "last trading day of the month, after close"
+    cal = [x.date for x in c.get_calendar(GetCalendarRequest(start=today - dt.timedelta(days=45),
+                                                              end=today + dt.timedelta(days=10)))]
+    if today not in cal: return False, False, "not a trading day"
+    if c.get_clock().is_open: return False, False, "market still open: run after the close"
+    i = cal.index(today); me = [j for j in range(len(cal) - 1) if cal[j].month != cal[j + 1].month]
+    is_me = i in me; offs = [i - j for j in me if 0 <= i - j]
+    hit = [o for o in offs if o in bs.OFFSETS]
+    return bool(hit), is_me, (f"rebalance day (month-end +{hit[0]} trading days)" if hit else "no tranche refreshes today")
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--execute", action="store_true"); ap.add_argument("--only-if-month-end", action="store_true")
-    a = ap.parse_args(); c = client()
-    if a.only_if_month_end:
-        ok, why = is_month_end_after_close(c); print("Schedule check:", why)
+    ap.add_argument("--execute", action="store_true")
+    ap.add_argument("--only-if-rebalance-day", "--only-if-month-end", dest="sched", action="store_true")
+    a = ap.parse_args(); c = client(); is_me = False
+    if a.sched:
+        ok, is_me, why = schedule_today(c); print("Schedule check:", why)
         if not ok: return
     sig = bs.load_signals(); asof = sig.index[-1]
     if (pd.Timestamp.today().normalize() - asof).days > 4:
         sys.exit(f"Price data is stale (last close {asof:%Y-%m-%d}). Run fetch_free.py first.")
-    tgt = {k: v for k, v in bs.targets(sig, asof).items() if k != bs.BORROW}
+    tgt = {k: v for k, v in bs.targets(sig, asof, is_me).items() if k != bs.BORROW}
     acct = c.get_account(); eq = float(acct.equity)
     pos = {p.symbol: float(p.qty) for p in c.get_all_positions()}
     px = {s: float(pd.read_parquet(f"data/{s}.parquet")["close"].iloc[-1]) for s in set(tgt) | set(pos)

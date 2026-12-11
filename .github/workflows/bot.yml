@@ -33,7 +33,7 @@ jobs:
         if: env.DAILY == 'true'
         run: |
           python fetch_free.py
-          python alpaca_trade.py --only-if-month-end --execute
+          python alpaca_trade.py --only-if-rebalance-day --execute
           python backtest.py --tranches 4
           git config user.name "trading-bot"; git config user.email "trading-bot@users.noreply.github.com"
           git add data equity.csv && git commit -qm "daily data $(date -I)" && git push -q || echo "nothing to commit"
