@@ -1,0 +1,8 @@
+[Unit]
+Description=Every 15 min, weekdays 09:00-16:59 New York time
+
+[Timer]
+OnCalendar=Mon..Fri *-*-* 09..16:00/15:00 America/New_York
+
+[Install]
+WantedBy=timers.target

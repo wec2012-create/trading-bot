@@ -1,0 +1,9 @@
+[Unit]
+Description=Weekdays 16:45 New York time
+
+[Timer]
+OnCalendar=Mon..Fri *-*-* 16:45:00 America/New_York
+Persistent=true
+
+[Install]
+WantedBy=timers.target

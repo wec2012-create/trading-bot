@@ -1,0 +1,11 @@
+[Unit]
+Description=Snapshot Alpaca paper account to site/paper.json
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=bot
+WorkingDirectory=/opt/trading-bot
+EnvironmentFile=/etc/trading-bot.env
+ExecStart=/opt/trading-bot/.venv/bin/python paper_status.py
+TimeoutStartSec=300

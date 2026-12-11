@@ -1,0 +1,8 @@
+__pycache__/
+.venv/
+site/
+logs/
+deploy/trading-bot.tgz
+equity.meta
+optimize_returns.csv
+*.tmp

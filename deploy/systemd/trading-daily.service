@@ -1,0 +1,11 @@
+[Unit]
+Description=Trading bot daily run (data, month-end paper rebalance, backtest, dashboard)
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=bot
+WorkingDirectory=/opt/trading-bot
+EnvironmentFile=/etc/trading-bot.env
+ExecStart=/bin/bash /opt/trading-bot/run_bot.sh
+TimeoutStartSec=3600

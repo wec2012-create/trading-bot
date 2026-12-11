@@ -1,0 +1,12 @@
+[Unit]
+Description=Trading bot dashboard (localhost only; Tailscale serves HTTPS)
+After=network-online.target
+
+[Service]
+User=bot
+WorkingDirectory=/opt/trading-bot
+ExecStart=/opt/trading-bot/.venv/bin/python -m http.server 8765 --bind 127.0.0.1 --directory site
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

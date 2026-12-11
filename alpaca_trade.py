@@ -1,0 +1,80 @@
+"""Rebalance an Alpaca PAPER account to the bot's target portfolio (bot_signal.py).
+
+  python alpaca_trade.py                       # dry run: show account, targets and the orders it WOULD send
+  python alpaca_trade.py --execute             # send the orders (market, day; queued for next open if closed)
+  python alpaca_trade.py --only-if-month-end --execute   # for scheduling: acts only on the last trading
+                                                         # day of the month, after the close
+Keys: env ALPACA_API_KEY / ALPACA_SECRET_KEY (paper keys from app.alpaca.markets -> Paper -> API Keys).
+Paper-only: the client is hard-wired to paper=True; there is no live-trading switch."""
+import argparse, csv, datetime as dt, math, os, sys
+import pandas as pd
+from alpaca.trading.client import TradingClient
+from alpaca.trading.enums import OrderSide, TimeInForce
+from alpaca.trading.requests import GetCalendarRequest, MarketOrderRequest
+import bot_signal as bs
+
+MIN_CHG = 0.02  # same no-trade band as the backtest: skip changes under 2% of equity
+
+
+def client():
+    k, s = os.getenv("ALPACA_API_KEY"), os.getenv("ALPACA_SECRET_KEY")
+    if not (k and s): sys.exit("Set ALPACA_API_KEY and ALPACA_SECRET_KEY (paper keys) and retry.")
+    return TradingClient(k, s, paper=True)
+
+
+def is_month_end_after_close(c):
+    today = dt.date.today()
+    cal = c.get_calendar(GetCalendarRequest(start=today, end=today + dt.timedelta(days=10)))
+    days = [x.date for x in cal]
+    if not days or days[0] != today: return False, "not a trading day"
+    if len(days) > 1 and days[1].month == today.month: return False, "not the last trading day of the month"
+    if c.get_clock().is_open: return False, "market still open: run after the close"
+    return True, "last trading day of the month, after close"
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--execute", action="store_true"); ap.add_argument("--only-if-month-end", action="store_true")
+    a = ap.parse_args(); c = client()
+    if a.only_if_month_end:
+        ok, why = is_month_end_after_close(c); print("Schedule check:", why)
+        if not ok: return
+    sig = bs.load_signals(); asof = sig.index[-1]
+    if (pd.Timestamp.today().normalize() - asof).days > 4:
+        sys.exit(f"Price data is stale (last close {asof:%Y-%m-%d}). Run fetch_free.py first.")
+    tgt = {k: v for k, v in bs.targets(sig, asof).items() if k != bs.BORROW}
+    acct = c.get_account(); eq = float(acct.equity)
+    pos = {p.symbol: float(p.qty) for p in c.get_all_positions()}
+    px = {s: float(pd.read_parquet(f"data/{s}.parquet")["close"].iloc[-1]) for s in set(tgt) | set(pos)
+          if os.path.exists(f"data/{s}.parquet")}
+    print(f"Paper account {acct.account_number}: equity ${eq:,.2f}, cash ${float(acct.cash):,.2f}, "
+          f"buying power ${float(acct.buying_power):,.2f}\nSignal as of {asof:%Y-%m-%d} close:")
+    orders = []
+    for s in sorted(set(tgt) | set(pos)):
+        if s not in px: print(f"  {s}: no price data, skipped"); continue
+        cur, want = pos.get(s, 0.0), tgt.get(s, 0.0)
+        q = 0.0 if want == 0 else math.floor(want * eq / px[s])
+        dq = q - cur; chg = abs(dq) * px[s] / eq
+        print(f"  {s:<5} now {cur * px[s] / eq:6.1%}  target {want:6.1%}  -> {dq:+,.0f} sh")
+        if dq and (chg >= MIN_CHG or q == 0): orders.append((s, dq, px[s]))
+    orders.sort(key=lambda o: o[1])  # sells first, freeing cash for buys
+    if not orders: print("No trades needed."); return
+    print(("SENDING" if a.execute else "DRY RUN, would send") + f" {len(orders)} orders:")
+    os.makedirs("logs", exist_ok=True); new = not os.path.exists("logs/trades.csv")
+    with open("logs/trades.csv", "a", newline="") as f:
+        w = csv.writer(f)
+        if new: w.writerow(["time", "symbol", "side", "qty", "ref_price", "status", "order_id"])
+        for s, dq, p in orders:
+            side = OrderSide.BUY if dq > 0 else OrderSide.SELL
+            print(f"  {side.value.upper():4} {abs(dq):,.4g} {s} (~${abs(dq) * p:,.0f})")
+            if not a.execute: continue
+            try:
+                o = c.submit_order(MarketOrderRequest(symbol=s, qty=abs(dq), side=side, time_in_force=TimeInForce.DAY))
+                w.writerow([dt.datetime.now().isoformat(timespec="seconds"), s, side.value, abs(dq), p, o.status, o.id])
+            except Exception as ex:
+                print(f"    FAILED: {ex}"); w.writerow([dt.datetime.now().isoformat(timespec="seconds"), s, side.value, abs(dq), p, f"error: {ex}", ""])
+    if not a.execute: print("Nothing sent. Re-run with --execute to place these paper orders.")
+
+
+if __name__ == "__main__":
+    main()
