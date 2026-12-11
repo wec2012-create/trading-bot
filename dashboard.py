@@ -13,9 +13,12 @@ rf = _bil.pct_change().reindex(E.index).fillna(0)
 if "baa_agg_t" in E:
     r = E["baa_agg_t"].pct_change().fillna(0)
     E.insert(0, "baa_lev", (1 + LEV * r - (LEV - 1) * (rf + BORROW / 252)).cumprod() * E["baa_agg_t"].iloc[0])
-    E.insert(0, "blend", (1 + 0.5 * E["baa_lev"].pct_change().fillna(0) + 0.5 * E["gtaa6"].pct_change().fillna(0)).cumprod()
-             * E["gtaa6"].iloc[0])  # the bot's strategy (bot_signal.SLEEVES), daily-rebalanced approximation
-E = E[[c for c in ("blend", "baa_lev", "gtaa6", "SPY") if c in E]].ffill().bfill()
+    ret = lambda c: E[c].pct_change().fillna(0)
+    E.insert(0, "prev", (1 + 0.5 * ret("baa_lev") + 0.5 * ret("gtaa6")).cumprod() * E["gtaa6"].iloc[0])  # previous bot
+    if "static" in E:  # the bot (bot_signal.SLEEVES x TOTAL_LEV), daily-rebalanced approximation of the sleeves
+        mix = (ret("baa_lev") + ret("gtaa6") + ret("static")) / 3
+        E.insert(0, "blend", (1 + 1.25 * mix - 0.25 * (rf + BORROW / 252)).cumprod() * E["gtaa6"].iloc[0])
+E = E[[c for c in ("blend", "prev", "static", "SPY") if c in E]].ffill().bfill()
 
 # Monthly + calendar-year returns per series
 mon = {}

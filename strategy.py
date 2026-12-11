@@ -106,7 +106,16 @@ class GEM:
         return {"SPY" if r["SPY"] >= r["EFA"] else "EFA": 1.0}
 
 
+class Static:
+    """Fixed balanced sleeve, no timing: 40% SPY / 40% IEF / 20% GLD, rebalanced monthly."""
+    name, CASH, W = "static", "BIL", {"SPY": 0.4, "IEF": 0.4, "GLD": 0.2}
+    UNIVERSE = list(W)
+
+    def weights(self, closes, date):
+        return dict(self.W)
+
+
 G12 = ["SPY", "QQQ", "IWM", "VGK", "EWJ", "EEM", "VNQ", "DBC", "GLD", "TLT", "HYG", "LQD"]
 STRATEGIES = {s.name: s for s in (Trend(), GTAAAgg(), BAA("baa_bal", G12, 6),
-                                  BAA("baa_agg", ["QQQ", "EEM", "EFA", "AGG"], 1), VAA(), GEM())}
+                                  BAA("baa_agg", ["QQQ", "EEM", "EFA", "AGG"], 1), VAA(), GEM(), Static())}
 ALL_SYMBOLS = sorted({x for s in STRATEGIES.values() for x in s.UNIVERSE + [s.CASH]})

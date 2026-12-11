@@ -73,7 +73,7 @@ th{color:var(--ink2);font-weight:500;font-size:13px}td:first-child,th:first-chil
 <p class="sub">Blue = gain, red = loss; deeper = larger. Last column is the calendar year.</p><div class="scroll" style="margin-top:8px"><table class="heat" id="heat"></table></div></section>
 
 <section class="card"><h2>How the strategies work</h2>
-<div class="grid2" style="margin-top:8px"><div><b>The bot: 50% BAA Aggressive ×1.25 + 50% GTAA Agg-6</b><ul class="rules"><li>Two independent sleeves with different signals; their daily returns correlate only ~0.66.</li></ul><b style="display:block;margin-top:10px">BAA Aggressive ×1.25 sleeve</b><ul class="rules">
+<div class="grid2" style="margin-top:8px"><div><b>The bot: 1.25 × [⅓ BAA Aggressive ×1.25 + ⅓ GTAA Agg-6 + ⅓ balanced]</b><ul class="rules"><li>Balanced sleeve: fixed 40% SPY / 40% IEF / 20% GLD, rebalanced monthly. It needs no timing, so it smooths the two momentum sleeves (correlation ~0.55).</li><li>Whole portfolio held at 1.25× via margin, only to the extent risky assets exceed 100% (cash is netted first).</li><li>Chosen by a pre-registered test (improve.py): Sharpe higher than the previous bot in 4 of 5 periods.</li></ul><b style="display:block;margin-top:10px">BAA Aggressive ×1.25 sleeve</b><ul class="rules">
 <li>Keller (2022), <i>Bold Asset Allocation</i>, published rules, untuned.</li>
 <li>Canary: SPY, EFA, EEM, AGG. If all four have positive weighted momentum (12×1m + 4×3m + 2×6m + 12m), hold the strongest of QQQ, EEM, EFA, AGG, ranked by price relative to its 13-month average.</li>
 <li>Otherwise hold the 3 strongest of TIP, DBC, BIL, IEF, TLT, LQD, AGG; any weaker than BIL is replaced by BIL.</li>
@@ -90,8 +90,8 @@ dividends reinvested; no taxes or leverage. A backtest is hypothetical: past res
 </main>
 <script>
 const D=__DATA__;
-const NAMES={blend:"50/50 BAA×1.25 + GTAA (the bot)",baa_lev:"BAA Aggressive ×1.25",baa_agg_t:"BAA Aggressive (no leverage)",gtaa6:"GTAA Agg-6",trend:"Trend 200d",SPY:"SPY buy & hold"},
-VAR={blend:"--s1",baa_lev:"--s2",baa_agg_t:"--s2",gtaa6:"--s4",trend:"--s4",SPY:"--s3"};
+const NAMES={blend:"The bot (⅓ BAA + ⅓ GTAA + ⅓ balanced) ×1.25",prev:"Previous bot (50/50 BAA×1.25 + GTAA)",static:"Balanced 40/40/20 SPY/IEF/GLD",baa_lev:"BAA Aggressive ×1.25",baa_agg_t:"BAA Aggressive (no leverage)",gtaa6:"GTAA Agg-6",trend:"Trend 200d",SPY:"SPY buy & hold"},
+VAR={blend:"--s1",prev:"--s2",static:"--s4",baa_lev:"--s2",baa_agg_t:"--s2",gtaa6:"--s4",trend:"--s4",SPY:"--s3"};
 const KEYS=Object.keys(D.series),dates=D.dates.map(d=>new Date(d+"T00:00:00")),GD=dates;
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const col=k=>css(VAR[k]||"--s3"),pct=(v,d=1)=>(v>=0?"":"−")+Math.abs(v*100).toFixed(d)+"%";
@@ -143,7 +143,7 @@ function render(){
   ["Max drawdown",pct(g.mdd),spy?`SPY: ${pct(spy.mdd)}`:""],["Sharpe ratio",g.sharpe.toFixed(2),spy?`SPY: ${spy.sharpe.toFixed(2)}`:""],
   ["$100,000 became",usd(g.end),`${pct(g.tot,0)} total`+(spy?` · SPY ${usd(spy.end)}`:"")],
   ["Volatility",pct(g.vol),spy?`SPY: ${pct(spy.vol)}`:""]]
-  .map(([l,v,n],i)=>`<div class="kpi"><div class="l">${i===0?"The bot (50/50) · ":""}${l}</div><div class="v">${v}</div><div class="n">${n}</div></div>`).join("");
+  .map(([l,v,n],i)=>`<div class="kpi"><div class="l">${i===0?"The bot · ":""}${l}</div><div class="v">${v}</div><div class="n">${n}</div></div>`).join("");
  document.getElementById("legend").innerHTML=KEYS.map(k=>`<button data-k="${k}" aria-pressed="${!hidden.has(k)}"><span class="sw" style="background:${col(k)}"></span>${NAMES[k]||k}</button>`).join("");
  const eq={i0,v:{}},dd={i0,v:{}};vis.forEach(k=>{const a=D.series[k].slice(i0),b=a[0];eq.v[k]=a.map(x=>x/b*1e5);let pk=-1;dd.v[k]=a.map(x=>(pk=Math.max(pk,x),x/pk-1))});
  const money=v=>v>=1e6?"$"+(v/1e6).toFixed(v%1e6?1:0)+"M":"$"+Math.round(v/1e3)+"k";
