@@ -72,6 +72,18 @@ D = {"src": src, "dates": [f"{d:%Y-%m-%d}" for d in E.index],
      "cash": "BIL", "lev": LEV, "versions": VERSIONS}
 if os.environ.get("EMBED_PAPER") and os.path.exists("site/paper.json"):  # GitHub build: page is encrypted as one file
     D["paper"] = json.load(open("site/paper.json"))
+if os.path.exists("crypto_equity.csv"):  # crypto bot: backtest (weekly points) + simulated paper account
+    C = pd.read_csv("crypto_equity.csv", index_col=0, parse_dates=True)
+    Cw = C.resample("W-SUN").last().dropna()
+    def _st(x):
+        r = x.pct_change().dropna(); yrs = (x.index[-1] - x.index[0]).days / 365.25
+        return {"cagr": round(float((x.iloc[-1] / x.iloc[0]) ** (1 / yrs) - 1), 4), "sh": round(float(r.mean() / r.std() * 365 ** .5), 2),
+                "dd": round(float((x / x.cummax() - 1).min()), 4)}
+    end = C.index[-1]
+    D["crypto"] = {"dates": [f"{d:%Y-%m-%d}" for d in Cw.index], "series": {k: [round(float(v), 2) for v in Cw[k]] for k in C},
+                   "stats": [[n] + [_st(C[k].loc[end - pd.DateOffset(years=y) if y else None:]) for k in C]
+                             for n, y in [("All (since 2015)", 0), ("5 years", 5), ("3 years", 3), ("1 year", 1)]]}
+    if os.path.exists("crypto_paper.json"): D["crypto"]["paper"] = json.load(open("crypto_paper.json"))
 tpl = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "dashboard_template.html"), encoding="utf-8").read()
 os.makedirs("site", exist_ok=True)
 open("site/index.html", "w", encoding="utf-8").write(tpl.replace("__DATA__", json.dumps(D, separators=(",", ":"))))

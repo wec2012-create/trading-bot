@@ -1,17 +1,22 @@
 name: bot
 # daily  : weekdays after the US close -> refresh prices, month-end paper rebalance, backtest, commit data
 # status : every 15 min in US market hours -> paper account snapshot
+# crypto : every 4 h, every day -> crypto bot (simulated paper account; trades once per UTC day) + site refresh
 # Both rebuild the dashboard, encrypt it with SITE_PASSWORD (StatiCrypt) and deploy to GitHub Pages.
 on:
   schedule:
     - cron: "50 21 * * 1-5"         # daily: 16:50 EST / 17:50 EDT
     - cron: "*/15 13-21 * * 1-5"    # status
+    - cron: "5 */4 * * *"           # crypto (00:05 UTC run trades; the others revalue)
   workflow_dispatch:
     inputs:
-      mode: {description: "daily or status", default: "status"}
+      mode: {description: "daily, status or crypto", default: "status"}
 
 permissions: {contents: write, pages: write, id-token: write}
-concurrency: {group: bot, cancel-in-progress: false}
+# crypto runs queue separately so they can never bump a waiting ETF trade run out of the "bot" queue
+concurrency:
+  group: ${{ (github.event.schedule == '5 */4 * * *' || github.event.inputs.mode == 'crypto') && 'crypto' || 'bot' }}
+  cancel-in-progress: false
 
 jobs:
   run:
@@ -24,6 +29,7 @@ jobs:
       TZ: America/New_York
       EMBED_PAPER: "1"
       DAILY: ${{ github.event.schedule == '50 21 * * 1-5' || github.event.inputs.mode == 'daily' }}
+      CRYPTO: ${{ github.event.schedule == '5 */4 * * *' || github.event.inputs.mode == 'crypto' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -36,7 +42,14 @@ jobs:
           python alpaca_trade.py --only-if-rebalance-day --execute
           python backtest.py --tranches 4
           git config user.name "trading-bot"; git config user.email "trading-bot@users.noreply.github.com"
-          git add data equity.csv && git commit -qm "daily data $(date -I)" && git push -q || echo "nothing to commit"
+          git add data equity.csv && git commit -qm "daily data $(date -I)" && (git push -q || (git pull --rebase -q && git push -q)) || echo "nothing to commit"
+      - name: crypto - backtest + simulated paper account (trades once per UTC day)
+        if: env.CRYPTO == 'true'
+        run: |
+          python cryptobot/backtest.py
+          python cryptobot/paper.py --trade
+          git config user.name "trading-bot"; git config user.email "trading-bot@users.noreply.github.com"
+          git add crypto_paper.json crypto_equity.csv && git commit -qm "crypto $(date -u +%FT%H)" && (git push -q || (git pull --rebase -q && git push -q)) || echo "nothing to commit"
       - name: refresh prices if stale
         if: env.DAILY != 'true'
         run: python -c "import pandas as p,sys;d=p.read_parquet('data/SPY.parquet').index[-1];sys.exit((p.Timestamp.today()-d).days>4)" || python fetch_free.py
@@ -44,6 +57,7 @@ jobs:
         run: |
           echo yahoo > equity.meta
           python paper_status.py
+          [ "$CRYPTO" = "true" ] || python cryptobot/paper.py --mark || echo "crypto mark skipped"
           python dashboard.py
       - name: encrypt (password page)
         run: |

@@ -46,6 +46,7 @@ th{color:var(--ink2);font-weight:500;font-size:13px}td:first-child,th:first-chil
 </style></head>
 <body><main>
 <header><div><h1>Trading bot</h1><p class="sub">Monthly ETF momentum strategies vs. SPY, $100,000 start</p>
+<p class="sub" style="margin-top:6px"><a href="#paper">ETF bot</a> · <a href="#crypto">Crypto bot</a></p>
 <p style="margin-top:8px" id="srcBadge"></p></div>
 <button id="theme" title="Toggle light/dark">◐ Theme</button></header>
 
@@ -80,6 +81,20 @@ th{color:var(--ink2);font-weight:500;font-size:13px}td:first-child,th:first-chil
 <section class="card"><h2 id="rulesH">How it works</h2><div id="rules"></div>
 <p class="muted" style="margin-top:12px">Assumptions: orders fill at the next day's open; 2–5 bp slippage per side; trades under a 2% weight change skipped;
 dividends reinvested; no taxes or leverage. A backtest is hypothetical: past results don't guarantee future returns.</p></section>
+<h2 style="margin:36px 0 0;font-size:20px" id="crypto">Crypto bot</h2>
+<p class="sub">BTC and ETH trend-following, long or cash, no leverage. Separate from the ETF bot. Its paper account is simulated by this site (no exchange account) and updated every 4 hours.</p>
+<section class="card"><div class="row"><h2>Crypto paper account (simulated)</h2><small id="cUpd"></small></div>
+<div class="kpis" id="cK"></div><div class="legend" id="cLeg" style="margin-top:14px"></div><div class="chart" id="cChart"></div>
+<div class="grid2" style="margin-top:12px"><div><h2 style="font-size:15px">Holdings vs. bot target</h2><div class="scroll"><table id="cPos"></table></div></div>
+<div><h2 style="font-size:15px">Recent trades</h2><div class="scroll"><table id="cOrd"></table></div></div></div></section>
+<section class="card"><div class="row"><h2>Crypto backtest: growth of $100,000</h2><small>Log scale · weekly points · hover for values</small></div>
+<div class="legend" id="cbLeg"></div><div class="chart" id="cbChart"></div>
+<div class="scroll" style="margin-top:12px"><table id="cbStats"></table></div></section>
+<section class="card"><h2>How the crypto bot works</h2><ul class="rules">
+<li>Each day at 00:00 UTC it checks BTC and ETH against their 20, 50, 100 and 200-day averages. Each average the price is above adds a quarter of a full position.</li>
+<li>A full position is sized for 40%/yr volatility per coin and capped at 50% of the account per coin. Whatever isn't in a coin stays in cash.</li>
+<li>It only trades when a coin's weight is off target by more than 5 points. Simulated trades are charged 0.25% (exchange fee plus spread).</li>
+<li>The rules were written down before the first backtest and not tuned. Most of the backtest gain came in 2015–2020; recent years are much weaker.</li></ul></section>
 </main>
 <script>
 const D=__DATA__;
@@ -173,8 +188,8 @@ document.getElementById("legend").onclick=e=>{const b=e.target.closest("button")
 document.getElementById("heatSel").onchange=e=>{heatKey=e.target.value;heat()};
 const saved=localStorage.getItem("theme");if(saved)document.documentElement.dataset.theme=saved;
 document.getElementById("theme").onclick=()=>{const dark=document.documentElement.dataset.theme?document.documentElement.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches;
- document.documentElement.dataset.theme=dark?"light":"dark";localStorage.setItem("theme",document.documentElement.dataset.theme);tabs();render();paperRender()};
-let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{render();paperRender()},120)});
+ document.documentElement.dataset.theme=dark?"light":"dark";localStorage.setItem("theme",document.documentElement.dataset.theme);tabs();render();paperRender();cryptoRender()};
+let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{render();paperRender();cryptoRender()},120)});
 let P=null;
 function paperRender(){const el=document.getElementById("pK");if(!P){el.innerHTML='<p class="muted">Paper account data not available yet.</p>';return}
  const a=P.account,eq=P.hist.equity,e0=eq[0],day=a.equity-a.last_equity,tot=a.equity/e0-1,sp=P.spy.at(-1)/P.spy[0]-1;
@@ -195,6 +210,27 @@ function paperRender(){const el=document.getElementById("pK");if(!P){el.innerHTM
  document.getElementById("pOrd").innerHTML="<tr><th>Time</th><th>Order</th><th>Fill</th><th>Status</th></tr>"+P.orders.slice(0,8).map(o=>
   `<tr><td>${new Date(o.time).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}</td><td>${o.side.toUpperCase()} ${o.qty.toLocaleString()} ${o.symbol}</td><td>${o.price?"$"+o.price.toFixed(2):"—"}</td><td>${o.status.replace(/_/g," ")}</td></tr>`).join("")}
 async function loadPaper(){if(D.paper){P=D.paper;paperRender();return}try{const r=await fetch("paper.json?"+Date.now());if(r.ok)P=await r.json()}catch(e){}paperRender()}
+function cryptoRender(){const C=D.crypto,ck=document.getElementById("cK");if(!C){ck.innerHTML='<p class="muted">Crypto bot data not available yet.</p>';return}
+ Object.assign(NAMES,{cpap:"Crypto paper account",cbtc:"BTC buy & hold (same start)",crypto_bot:"Crypto bot",BTC_hold:"BTC buy & hold"});Object.assign(VAR,{cpap:"--s4",cbtc:"--s3",crypto_bot:"--s4",BTC_hold:"--s3"});
+ const leg=(id,ks)=>document.getElementById(id).innerHTML=ks.map(k=>`<span class="badge"><span class="sw" style="background:${col(k)}"></span>${NAMES[k]}</span>`).join(" ");
+ const Ds=C.dates.map(d=>new Date(d+"T00:00:00"));leg("cbLeg",["crypto_bot","BTC_hold"]);
+ chart(document.getElementById("cbChart"),{i0:0,dt:Ds,v:{crypto_bot:C.series.crypto_bot,BTC_hold:C.series.BTC_hold}},{log:true,h:300,fy:v=>v>=1e6?"$"+(v/1e6).toFixed(v>=1e7?0:1)+"M":"$"+Math.round(v/1e3)+"k",ft:usd});
+ document.getElementById("cbStats").innerHTML="<tr><th>Period</th><th>Bot CAGR</th><th>Bot Sharpe</th><th>Bot worst drop</th><th>BTC CAGR</th><th>BTC Sharpe</th><th>BTC worst drop</th></tr>"+
+  C.stats.map(([n,a,b])=>`<tr><td>${n}</td><td>${pct(a.cagr)}</td><td>${a.sh.toFixed(2)}</td><td>${pct(a.dd)}</td><td>${pct(b.cagr)}</td><td>${b.sh.toFixed(2)}</td><td>${pct(b.dd)}</td></tr>`).join("");
+ const P=C.paper;if(!P){ck.innerHTML='<p class="muted">The simulated paper account starts with the next daily run.</p>';return}
+ const eq=P.hist.equity,E=eq.at(-1),tot=E/1e5-1,bt=P.hist.btc.at(-1)/1e5-1,sg=v=>v>=0?"ok":"no",ago=Math.round((Date.now()-new Date(P.updated))/6e4);
+ document.getElementById("cUpd").textContent=`Updated ${ago<1?"just now":ago<120?ago+" min ago":Math.round(ago/60)+" h ago"}`;
+ const inv=Object.keys(P.pos).reduce((a,c)=>a+P.pos[c]*P.last[c],0);
+ ck.innerHTML=[["Equity",usd(E),`Cash ${usd(P.cash)}`],["Invested",pct(inv/E),"The rest is cash"],["Since start",`<span class="${sg(tot)}">${pct(tot,2)}</span>`,`Started ${fmtD(new Date(P.start+"T00:00:00"))} with $100,000`],
+  ["vs. BTC same period",`<span class="${sg(tot-bt)}">${(tot-bt>=0?"+":"−")+Math.abs((tot-bt)*100).toFixed(2)} pts</span>`,`BTC ${pct(bt,2)}`]]
+  .map(([l,v,n])=>`<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="n">${n}</div></div>`).join("");
+ const ch=document.getElementById("cChart");
+ if(eq.length<2){ch.innerHTML='<p class="muted">The chart starts after the second daily update.</p>';document.getElementById("cLeg").innerHTML=""}
+ else{leg("cLeg",["cpap","cbtc"]);chart(ch,{i0:0,dt:P.hist.dates.map(d=>new Date(d+"T00:00:00")),v:{cpap:eq,cbtc:P.hist.btc}},{h:240,fy:v=>"$"+Math.round(v/1e3)+"k",ft:usd})}
+ document.getElementById("cPos").innerHTML="<tr><th>Coin</th><th>Amount</th><th>Price</th><th>Value</th><th>Actual</th><th>Target</th></tr>"+Object.keys(P.pos).map(c=>{const v=P.pos[c]*P.last[c];
+  return`<tr><td>${c}</td><td>${P.pos[c].toFixed(4)}</td><td>${usd(P.last[c])}</td><td>${usd(v)}</td><td>${pct(v/E)}</td><td>${pct(P.targets[c]||0)}</td></tr>`}).join("");
+ document.getElementById("cOrd").innerHTML="<tr><th>Time</th><th>Trade</th><th>Price</th><th>Fee</th></tr>"+(P.trades.length?P.trades.slice(0,8).map(t=>
+  `<tr><td>${new Date(t.time).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}</td><td>${t.side.toUpperCase()} ${t.qty} ${t.symbol}</td><td>${usd(t.price)}</td><td>$${t.fee.toFixed(2)}</td></tr>`).join(""):'<tr><td colspan="4" class="muted">No trades yet: the bot holds cash while BTC and ETH are below their trend averages.</td></tr>')}
 document.getElementById("tabs").onclick=e=>{const b=e.target.closest("button");if(b)setView(b.dataset.v)};
-alloc();if(location.hash.length>1&&D.series[location.hash.slice(1)])setView(location.hash.slice(1));else{tabs();render()}loadPaper();setInterval(loadPaper,60000);
+alloc();if(location.hash.length>1&&D.series[location.hash.slice(1)])setView(location.hash.slice(1));else{tabs();render()}loadPaper();setInterval(loadPaper,60000);cryptoRender();
 </script></body></html>
