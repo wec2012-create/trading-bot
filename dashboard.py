@@ -18,7 +18,32 @@ if "baa_agg_t" in E:
     if "static" in E:  # the bot (bot_signal.SLEEVES x TOTAL_LEV), daily-rebalanced approximation of the sleeves
         mix = (ret("baa_lev") + ret("gtaa6") + ret("static")) / 3
         E.insert(0, "blend", (1 + 1.25 * mix - 0.25 * (rf + BORROW / 252)).cumprod() * E["gtaa6"].iloc[0])
-E = E[[c for c in ("blend", "prev", "static", "SPY") if c in E]].ffill().bfill()
+VMAP = [("v5", "blend"), ("v4", "prev"), ("v3", "baa_lev"), ("v2", "gtaa6"), ("v1", "trend"), ("SPY", "SPY")]
+E = E[[c for _, c in VMAP if c in E]].rename(columns={c: v for v, c in VMAP}).ffill().bfill()
+
+# Every iteration of the bot (newest first). rules/why are shown on each version's tab.
+VERSIONS = [
+    {"id": "v5", "name": "v5 · Three sleeves ×1.25 (live)", "short": "v5 (live)",
+     "rules": ["1.25 × [⅓ BAA Aggressive ×1.25 + ⅓ GTAA Agg-6 + ⅓ balanced 40% SPY / 40% IEF / 20% GLD].",
+               "BAA sleeve split into 4 tranches that refresh 0/5/10/15 trading days after month-end (≈ weekly small trades); GTAA and balanced sleeves update at month-end.",
+               "Borrowing (margin) only when risky assets exceed 100%; cash is netted first.",
+               "Round-2 test (improve2.py): adding a trend sleeve or risk-weighting the sleeves did not beat this in ≥5 of 6 periods, so it stays."],
+     "why": "Added a no-timing balanced sleeve (correlation ≈0.55) to smooth the momentum sleeves: Sharpe 0.87 → 0.91, CAGR 10.1% → 11.0% over 2008–26."},
+    {"id": "v4", "name": "v4 · 50/50 BAA ×1.25 + GTAA", "short": "v4",
+     "rules": ["50% BAA Aggressive ×1.25 (4 tranches) + 50% GTAA Agg-6."],
+     "why": "BAA alone had a weak 2023–26 (≈5%/yr); mixing with GTAA (correlation ≈0.66) raised Sharpe 0.77 → 0.87."},
+    {"id": "v3", "name": "v3 · BAA Aggressive ×1.25", "short": "v3",
+     "rules": ["Keller (2022) Bold Asset Allocation, aggressive: canary SPY/EFA/EEM/AGG; if all have positive 13612W momentum hold the strongest of QQQ/EEM/EFA/AGG, else the top 3 of TIP/DBC/BIL/IEF/TLT/LQD/AGG (weaker than BIL → BIL).",
+               "4 staggered tranches; 1.25× exposure, borrowing at T-bill + 1.5%."],
+     "why": "Hit ≈10.5%/yr in both halves of 2008–26, but its last 3–5 years were weak, so it was blended in v4."},
+    {"id": "v2", "name": "v2 · GTAA Agg-6", "short": "v2",
+     "rules": ["Faber GTAA Aggressive: each month hold the top 6 of 12 ETFs (SPY QQQ IWM VGK EWJ EEM VNQ DBC GLD TLT HYG LQD) by average 1/3/6/12-month return.",
+               "A pick below its 10-month average or with negative momentum goes to BIL."],
+     "why": "Picked by the deep-research agent: more return than v1 with the same trend filter (9.4%/yr), but below 10%."},
+    {"id": "v1", "name": "v1 · Trend 200-day", "short": "v1",
+     "rules": ["Hold SPY, EFA, IEF, TLT, GLD, VNQ only while above their 200-day average; inverse-volatility weights, max 35%; rest in SHY."],
+     "why": "First version from the quick research pass: very smooth, but only ≈5%/yr."},
+]
 
 # Monthly + calendar-year returns per series
 mon = {}
@@ -36,15 +61,15 @@ try:
     import bot_signal as bs
     sig = bs.load_signals(); idx = sig.index
     me = idx[:-1][idx.month[:-1] != idx.month[1:]]
-    W = lambda d: [[k, round(v, 4)] for k, v in bs.targets(sig, d).items() if abs(v) > 1e-6]
+    W = lambda d, m=False: [[k, round(v, 4)] for k, v in bs.targets(sig, d, m).items() if abs(v) > 1e-6]
     alloc = {"date": f"{idx[-1]:%Y-%m-%d}", "w": W(idx[-1])}
-    hist = [{"date": f"{d:%Y-%m-%d}", "w": W(d)} for d in me[-12:][::-1]]
+    hist = [{"date": f"{d:%Y-%m-%d}", "w": W(d, True)} for d in me[-12:][::-1]]
 except Exception as ex:
     print("allocation skipped:", ex)
 
 D = {"src": src, "dates": [f"{d:%Y-%m-%d}" for d in E.index],
      "series": {c: [round(float(v), 2) for v in E[c]] for c in E}, "mon": mon, "alloc": alloc, "hist": hist,
-     "cash": "BIL", "lev": LEV}
+     "cash": "BIL", "lev": LEV, "versions": VERSIONS}
 if os.environ.get("EMBED_PAPER") and os.path.exists("site/paper.json"):  # GitHub build: page is encrypted as one file
     D["paper"] = json.load(open("site/paper.json"))
 tpl = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "dashboard_template.html"), encoding="utf-8").read()

@@ -3,11 +3,11 @@
 <title>Trading bot: backtest dashboard</title>
 <style>
 :root{color-scheme:light;--bg:#f9f9f9;--card:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;--axis:#c2c2c2;
---border:rgba(11,11,11,.10);--s1:#257de0;--s2:#f47230;--s3:#8a8a8a;--s4:#00b894;--good:#006c10;--bad:#dc3c3d;--mid:#efefef;--pos:#1b64be;--neg:#dc3c3d;--wash:rgba(37,125,224,.08)}
+--border:rgba(11,11,11,.10);--s1:#257de0;--s2:#f47230;--s3:#8a8a8a;--s4:#00b894;--s5:#f2a600;--s6:#6a4ce2;--good:#006c10;--bad:#dc3c3d;--mid:#efefef;--pos:#1b64be;--neg:#dc3c3d;--wash:rgba(37,125,224,.08)}
 @media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])){color-scheme:dark;--bg:#0b0b0b;--card:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;
---border:rgba(255,255,255,.10);--s1:#338ced;--s2:#e76624;--s3:#9c9c9c;--s4:#00a888;--good:#53c556;--bad:#eb6263;--mid:#383838;--pos:#338ced;--neg:#eb6263;--wash:rgba(51,140,237,.12)}}
+--border:rgba(255,255,255,.10);--s1:#338ced;--s2:#e76624;--s3:#9c9c9c;--s4:#00a888;--s5:#d28e05;--s6:#9887ef;--good:#53c556;--bad:#eb6263;--mid:#383838;--pos:#338ced;--neg:#eb6263;--wash:rgba(51,140,237,.12)}}
 :root[data-theme="dark"]{color-scheme:dark;--bg:#0b0b0b;--card:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;
---border:rgba(255,255,255,.10);--s1:#338ced;--s2:#e76624;--s3:#9c9c9c;--s4:#00a888;--good:#53c556;--bad:#eb6263;--mid:#383838;--pos:#338ced;--neg:#eb6263;--wash:rgba(51,140,237,.12)}
+--border:rgba(255,255,255,.10);--s1:#338ced;--s2:#e76624;--s3:#9c9c9c;--s4:#00a888;--s5:#d28e05;--s6:#9887ef;--good:#53c556;--bad:#eb6263;--mid:#383838;--pos:#338ced;--neg:#eb6263;--wash:rgba(51,140,237,.12)}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:1120px;margin:0 auto;padding:24px 20px 48px}
 header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
@@ -39,6 +39,9 @@ th{color:var(--ink2);font-weight:500;font-size:13px}td:first-child,th:first-chil
 .bar .t{height:14px;background:var(--grid);border-radius:4px;overflow:hidden}.bar .f{height:100%;background:var(--s1);border-radius:0 4px 4px 0}
 .bar .f.cash{background:var(--s3)}.bar .p{text-align:right;font-variant-numeric:tabular-nums}
 .chip{display:inline-block;font-size:12px;padding:1px 7px;margin:1px 2px;border-radius:99px;background:var(--wash);color:var(--ink)}.chip.cash{background:var(--mid)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.tabs button{padding:7px 14px;border-radius:99px}
+.tabs button[aria-pressed=true]{background:var(--wash);color:var(--s1);font-weight:650;border-color:var(--s1)}
+.vwhy{margin-top:10px;padding:10px 14px;border-left:3px solid var(--s1);background:var(--wash);border-radius:6px}
 .hist td,.hist th{text-align:left}.hist td:first-child{white-space:nowrap}ul.rules{margin:8px 0 0;padding-left:20px}ul.rules li{margin:4px 0}small,.muted{color:var(--ink2)}
 </style></head>
 <body><main>
@@ -52,7 +55,9 @@ th{color:var(--ink2);font-weight:500;font-size:13px}td:first-child,th:first-chil
 <div class="legend" id="pLeg" style="margin-top:14px"></div><div class="chart" id="pChart"></div>
 <div class="grid2" style="margin-top:12px"><div><h2 style="font-size:15px">Positions vs. bot target</h2><div class="scroll"><table id="pPos"></table></div></div>
 <div><h2 style="font-size:15px">Recent orders</h2><div class="scroll"><table id="pOrd"></table></div></div></div></section>
-<h2 style="margin:28px 0 0;font-size:20px">Backtest</h2>
+<h2 style="margin:28px 0 0;font-size:20px">Backtest: every version of the bot</h2>
+<p class="sub">Pick a version to see its own backtest, or Compare to overlay them all. v5 is the one trading the paper account.</p>
+<div class="tabs" id="tabs" role="tablist"></div><div id="vIntro"></div>
 <div class="toolbar"><span class="muted">Period</span><div class="seg" id="range"></div><span class="muted" id="rangeTxt"></span></div>
 
 <div class="kpis" id="kpis"></div>
@@ -64,7 +69,7 @@ th{color:var(--ink2);font-weight:500;font-size:13px}td:first-child,th:first-chil
 
 <section class="card"><h2>Comparison</h2><p class="sub" style="margin-bottom:8px">Selected period. Green CAGR = meets the 10%/yr target.</p><div class="scroll"><table id="cmp"></table></div></section>
 
-<div class="grid2" style="margin-top:16px">
+<div class="grid2" id="liveOnly" style="margin-top:16px">
 <section class="card"><h2>Current signal: the bot's target portfolio</h2><p class="sub" id="allocTxt"></p><div id="alloc" style="margin-top:10px"></div></section>
 <section class="card"><h2>Recent month-end holdings</h2><p class="sub">Each row is what the bot held for the following month.</p><div class="scroll"><table class="hist" id="hist"></table></div></section>
 </div>
@@ -72,31 +77,19 @@ th{color:var(--ink2);font-weight:500;font-size:13px}td:first-child,th:first-chil
 <section class="card"><div class="row"><h2>Monthly returns (%)</h2><select id="heatSel" aria-label="Strategy"></select></div>
 <p class="sub">Blue = gain, red = loss; deeper = larger. Last column is the calendar year.</p><div class="scroll" style="margin-top:8px"><table class="heat" id="heat"></table></div></section>
 
-<section class="card"><h2>How the strategies work</h2>
-<div class="grid2" style="margin-top:8px"><div><b>The bot: 1.25 × [⅓ BAA Aggressive ×1.25 + ⅓ GTAA Agg-6 + ⅓ balanced]</b><ul class="rules"><li>Balanced sleeve: fixed 40% SPY / 40% IEF / 20% GLD, rebalanced monthly. It needs no timing, so it smooths the two momentum sleeves (correlation ~0.55).</li><li>Whole portfolio held at 1.25× via margin, only to the extent risky assets exceed 100% (cash is netted first).</li><li>Chosen by a pre-registered test (improve.py): Sharpe higher than the previous bot in 4 of 5 periods.</li></ul><b style="display:block;margin-top:10px">BAA Aggressive ×1.25 sleeve</b><ul class="rules">
-<li>Keller (2022), <i>Bold Asset Allocation</i>, published rules, untuned.</li>
-<li>Canary: SPY, EFA, EEM, AGG. If all four have positive weighted momentum (12×1m + 4×3m + 2×6m + 12m), hold the strongest of QQQ, EEM, EFA, AGG, ranked by price relative to its 13-month average.</li>
-<li>Otherwise hold the 3 strongest of TIP, DBC, BIL, IEF, TLT, LQD, AGG; any weaker than BIL is replaced by BIL.</li>
-<li>Split into 4 tranches rebalancing 0, 5, 10 and 15 trading days after month-end, to reduce timing luck.</li>
-<li>Exposure 1.25× (e.g. margin), with borrowing charged at the T-bill rate + 1.5%/yr.</li></ul></div>
-<div><b>GTAA Agg-6 sleeve</b><ul class="rules">
-<li>Universe: SPY, QQQ, IWM, VGK, EWJ, EEM, VNQ, DBC, GLD, TLT, HYG, LQD; cash = BIL.</li>
-<li>Last trading day of each month: score each ETF by its average 1, 3, 6 and 12-month return.</li>
-<li>Take the top 6, one-sixth each. A pick below its 10-month average or with negative momentum goes to BIL.</li>
-<li>Source: Faber, <i>A Quantitative Approach to Tactical Asset Allocation</i> (2007/2013).</li></ul></div>
-</div>
+<section class="card"><h2 id="rulesH">How it works</h2><div id="rules"></div>
 <p class="muted" style="margin-top:12px">Assumptions: orders fill at the next day's open; 2–5 bp slippage per side; trades under a 2% weight change skipped;
 dividends reinvested; no taxes or leverage. A backtest is hypothetical: past results don't guarantee future returns.</p></section>
 </main>
 <script>
 const D=__DATA__;
-const NAMES={blend:"The bot (⅓ BAA + ⅓ GTAA + ⅓ balanced) ×1.25",prev:"Previous bot (50/50 BAA×1.25 + GTAA)",static:"Balanced 40/40/20 SPY/IEF/GLD",baa_lev:"BAA Aggressive ×1.25",baa_agg_t:"BAA Aggressive (no leverage)",gtaa6:"GTAA Agg-6",trend:"Trend 200d",SPY:"SPY buy & hold"},
-VAR={blend:"--s1",prev:"--s2",static:"--s4",baa_lev:"--s2",baa_agg_t:"--s2",gtaa6:"--s4",trend:"--s4",SPY:"--s3"};
-const KEYS=Object.keys(D.series),dates=D.dates.map(d=>new Date(d+"T00:00:00")),GD=dates;
+const VER=D.versions||[],NAMES={SPY:"SPY buy & hold"},VAR={v5:"--s1",v4:"--s2",v3:"--s4",v2:"--s5",v1:"--s6",SPY:"--s3"};
+VER.forEach(v=>NAMES[v.id]=v.name);
+const ALLK=Object.keys(D.series);let KEYS=ALLK,view="compare";const dates=D.dates.map(d=>new Date(d+"T00:00:00")),GD=dates;
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const col=k=>css(VAR[k]||"--s3"),pct=(v,d=1)=>(v>=0?"":"−")+Math.abs(v*100).toFixed(d)+"%";
 const usd=v=>"$"+Math.round(v).toLocaleString(),fmtD=d=>d.toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"});
-let range="all",hidden=new Set(),heatKey=KEYS[0];
+let range="all",hidden=new Set(),heatKey=ALLK[0];
 const RANGES=[["all","All"],["10","10Y"],["5","5Y"],["3","3Y"],["1","1Y"]];
 
 function start(){if(range==="all")return 0;const c=new Date(dates.at(-1));c.setFullYear(c.getFullYear()-+range);return Math.max(0,dates.findIndex(d=>d>=c))}
@@ -133,6 +126,14 @@ function chart(el,ser,{log=false,h=320,fy,ft,zero=false}){const dates=ser.dt||GD
   tip.style.display="block";const tw=tip.offsetWidth,px=cx*r.width/W;tip.style.left=(px+tw+20>r.width?px-tw-12:px+12)+"px";tip.style.top="8px"};
  svg.onpointerleave=()=>{g.style.display="none";tip.style.display="none"}}
 
+function tabs(){
+ document.getElementById("tabs").innerHTML=[["compare","Compare all"],...VER.map(v=>[v.id,v.short])].map(([k,t])=>`<button role="tab" data-v="${k}" aria-pressed="${k===view}">${t}</button>`).join("");
+ const v=VER.find(x=>x.id===view),li=(a)=>`<ul class="rules">${a.map(x=>`<li>${x}</li>`).join("")}</ul>`;
+ document.getElementById("vIntro").innerHTML=v?`<div class="vwhy"><b>${v.name}.</b> ${v.why}</div>`:"";
+ document.getElementById("rulesH").textContent=v?`How ${v.short} works`:"Version history";
+ document.getElementById("rules").innerHTML=v?li(v.rules):`<div class="scroll"><table><tr><th>Version</th><th>What changed and why</th></tr>${VER.map(x=>`<tr><td style="white-space:nowrap"><span class="sw" style="background:${col(x.id)}"></span> ${x.name}</td><td style="text-align:left">${x.why}</td></tr>`).join("")}</table></div>`;
+ document.getElementById("liveOnly").style.display=(view==="compare"||view==="v5")?"":"none"}
+function setView(v){view=v;history.replaceState(null,"",v==="compare"?"#":"#"+v);KEYS=v==="compare"?ALLK:[v,"SPY"];heatKey=v==="compare"?ALLK[0]:v;hidden=new Set();tabs();render()}
 function render(){
  const i0=start(),vis=KEYS.filter(k=>!hidden.has(k)),S={};KEYS.forEach(k=>S[k]=stats(D.series[k],i0));
  document.getElementById("rangeTxt").textContent=`${fmtD(dates[i0])} – ${fmtD(dates.at(-1))}`;
@@ -143,7 +144,7 @@ function render(){
   ["Max drawdown",pct(g.mdd),spy?`SPY: ${pct(spy.mdd)}`:""],["Sharpe ratio",g.sharpe.toFixed(2),spy?`SPY: ${spy.sharpe.toFixed(2)}`:""],
   ["$100,000 became",usd(g.end),`${pct(g.tot,0)} total`+(spy?` · SPY ${usd(spy.end)}`:"")],
   ["Volatility",pct(g.vol),spy?`SPY: ${pct(spy.vol)}`:""]]
-  .map(([l,v,n],i)=>`<div class="kpi"><div class="l">${i===0?"The bot · ":""}${l}</div><div class="v">${v}</div><div class="n">${n}</div></div>`).join("");
+  .map(([l,v,n],i)=>`<div class="kpi"><div class="l">${i===0?(VER.find(v=>v.id===KEYS[0])||{short:KEYS[0]}).short+" · ":""}${l}</div><div class="v">${v}</div><div class="n">${n}</div></div>`).join("");
  document.getElementById("legend").innerHTML=KEYS.map(k=>`<button data-k="${k}" aria-pressed="${!hidden.has(k)}"><span class="sw" style="background:${col(k)}"></span>${NAMES[k]||k}</button>`).join("");
  const eq={i0,v:{}},dd={i0,v:{}};vis.forEach(k=>{const a=D.series[k].slice(i0),b=a[0];eq.v[k]=a.map(x=>x/b*1e5);let pk=-1;dd.v[k]=a.map(x=>(pk=Math.max(pk,x),x/pk-1))});
  const money=v=>v>=1e6?"$"+(v/1e6).toFixed(v%1e6?1:0)+"M":"$"+Math.round(v/1e3)+"k";
@@ -172,7 +173,7 @@ document.getElementById("legend").onclick=e=>{const b=e.target.closest("button")
 document.getElementById("heatSel").onchange=e=>{heatKey=e.target.value;heat()};
 const saved=localStorage.getItem("theme");if(saved)document.documentElement.dataset.theme=saved;
 document.getElementById("theme").onclick=()=>{const dark=document.documentElement.dataset.theme?document.documentElement.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches;
- document.documentElement.dataset.theme=dark?"light":"dark";localStorage.setItem("theme",document.documentElement.dataset.theme);render();paperRender()};
+ document.documentElement.dataset.theme=dark?"light":"dark";localStorage.setItem("theme",document.documentElement.dataset.theme);tabs();render();paperRender()};
 let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{render();paperRender()},120)});
 let P=null;
 function paperRender(){const el=document.getElementById("pK");if(!P){el.innerHTML='<p class="muted">Paper account data not available yet.</p>';return}
@@ -194,5 +195,6 @@ function paperRender(){const el=document.getElementById("pK");if(!P){el.innerHTM
  document.getElementById("pOrd").innerHTML="<tr><th>Time</th><th>Order</th><th>Fill</th><th>Status</th></tr>"+P.orders.slice(0,8).map(o=>
   `<tr><td>${new Date(o.time).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}</td><td>${o.side.toUpperCase()} ${o.qty.toLocaleString()} ${o.symbol}</td><td>${o.price?"$"+o.price.toFixed(2):"—"}</td><td>${o.status.replace(/_/g," ")}</td></tr>`).join("")}
 async function loadPaper(){if(D.paper){P=D.paper;paperRender();return}try{const r=await fetch("paper.json?"+Date.now());if(r.ok)P=await r.json()}catch(e){}paperRender()}
-alloc();render();loadPaper();setInterval(loadPaper,60000);
+document.getElementById("tabs").onclick=e=>{const b=e.target.closest("button");if(b)setView(b.dataset.v)};
+alloc();if(location.hash.length>1&&D.series[location.hash.slice(1)])setView(location.hash.slice(1));else{tabs();render()}loadPaper();setInterval(loadPaper,60000);
 </script></body></html>

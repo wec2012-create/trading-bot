@@ -22,28 +22,34 @@ def client():
 
 
 def schedule_today(c):
-    """(is_rebalance_day, is_month_end, reason). Rebalance days = month-end and 5/10/15 trading days after it
-    (BAA tranche refreshes), from Alpaca's market calendar. Must be run after the close."""
-    today = dt.date.today()
-    cal = [x.date for x in c.get_calendar(GetCalendarRequest(start=today - dt.timedelta(days=45),
-                                                              end=today + dt.timedelta(days=10)))]
-    if today not in cal: return False, False, "not a trading day"
-    if c.get_clock().is_open: return False, False, "market still open: run after the close"
-    i = cal.index(today); me = [j for j in range(len(cal) - 1) if cal[j].month != cal[j + 1].month]
-    is_me = i in me; offs = [i - j for j in me if 0 <= i - j]
-    hit = [o for o in offs if o in bs.OFFSETS]
-    return bool(hit), is_me, (f"rebalance day (month-end +{hit[0]} trading days)" if hit else "no tranche refreshes today")
+    """(is_rebalance_day, is_month_end, session, reason) for the most recent COMPLETED trading session, so a
+    late-running job (e.g. a delayed GitHub run after midnight) still acts on the right day. Rebalance days =
+    month-end and 5/10/15 trading days after it (BAA tranche refreshes), from Alpaca's market calendar."""
+    if c.get_clock().is_open: return False, False, None, "market still open: run after the close"
+    now = dt.datetime.now(dt.timezone.utc); today = dt.date.today()
+    cal = c.get_calendar(GetCalendarRequest(start=today - dt.timedelta(days=45), end=today + dt.timedelta(days=10)))
+    closed = [x.date for x in cal if pd.Timestamp(x.close).tz_localize("America/New_York") <= now] \
+        if pd.Timestamp(cal[0].close).tzinfo is None else [x.date for x in cal if x.close <= now]
+    if not closed: return False, False, None, "no completed session found"
+    days = [x.date for x in cal]; session = closed[-1]; i = days.index(session)
+    if (today - session).days > 3: return False, False, session, f"last session {session} is too old to act on"
+    me = [j for j in range(len(days) - 1) if days[j].month != days[j + 1].month]
+    is_me = i in me; hit = [i - j for j in me if (i - j) in bs.OFFSETS]
+    why = f"session {session}: " + (f"rebalance day (month-end +{hit[0]} trading days)" if hit else "no tranche refreshes")
+    return bool(hit), is_me, session, why
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--execute", action="store_true")
     ap.add_argument("--only-if-rebalance-day", "--only-if-month-end", dest="sched", action="store_true")
-    a = ap.parse_args(); c = client(); is_me = False
+    a = ap.parse_args(); c = client(); is_me = False; session = None
     if a.sched:
-        ok, is_me, why = schedule_today(c); print("Schedule check:", why)
+        ok, is_me, session, why = schedule_today(c); print("Schedule check:", why)
         if not ok: return
     sig = bs.load_signals(); asof = sig.index[-1]
+    if session is not None and asof.date() != session:
+        sys.exit(f"Price data ends {asof:%Y-%m-%d} but the session to trade is {session}. Run fetch_free.py first.")
     if (pd.Timestamp.today().normalize() - asof).days > 4:
         sys.exit(f"Price data is stale (last close {asof:%Y-%m-%d}). Run fetch_free.py first.")
     tgt = {k: v for k, v in bs.targets(sig, asof, is_me).items() if k != bs.BORROW}

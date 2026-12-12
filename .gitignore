@@ -6,3 +6,9 @@ deploy/trading-bot.tgz
 equity.meta
 optimize_returns.csv
 *.tmp
+futures/
+intraday/
+data/fut/
+data/hourly/
+hourly_returns.csv
+futures_equity.csv
