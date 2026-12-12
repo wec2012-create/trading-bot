@@ -53,13 +53,29 @@ jobs:
       - name: refresh prices if stale
         if: env.DAILY != 'true'
         run: python -c "import pandas as p,sys;d=p.read_parquet('data/SPY.parquet').index[-1];sys.exit((p.Timestamp.today()-d).days>4)" || python fetch_free.py
+      - name: restore last Alpaca snapshot (encrypted)
+        uses: actions/cache/restore@v4
+        with: {path: paper.json.enc, key: "paper-${{ github.run_id }}", restore-keys: "paper-"}
       - name: build dashboard
+        env: {SITE_PASSWORD: "${{ secrets.SITE_PASSWORD }}"}
         run: |
           echo yahoo > equity.meta
-          # Alpaca's paper API is sometimes down (weekend maintenance): retry, else keep the current site up
-          python paper_status.py || (sleep 60 && python paper_status.py) || { echo "SKIP_DEPLOY=1" >> "$GITHUB_ENV"; echo "Alpaca unavailable: site not rebuilt"; exit 0; }
+          # Alpaca's paper API is sometimes down (weekend maintenance): retry, then fall back to the last snapshot
+          if python paper_status.py || (sleep 60 && python paper_status.py); then
+            openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:SITE_PASSWORD -in site/paper.json -out paper.json.enc
+            echo "PAPER_OK=1" >> "$GITHUB_ENV"
+          elif [ -f paper.json.enc ]; then
+            mkdir -p site; openssl enc -d -aes-256-cbc -pbkdf2 -pass env:SITE_PASSWORD -in paper.json.enc -out site/paper.json
+            echo "Alpaca unavailable: using the last snapshot"
+          else
+            echo "SKIP_DEPLOY=1" >> "$GITHUB_ENV"; echo "Alpaca unavailable and no snapshot: site not rebuilt"; exit 0
+          fi
           [ "$CRYPTO" = "true" ] || python cryptobot/paper.py --mark || echo "crypto mark skipped"
           python dashboard.py
+      - name: save Alpaca snapshot (encrypted)
+        if: env.PAPER_OK == '1'
+        uses: actions/cache/save@v4
+        with: {path: paper.json.enc, key: "paper-${{ github.run_id }}"}
       - name: encrypt (password page)
         if: env.SKIP_DEPLOY != '1'
         run: |
