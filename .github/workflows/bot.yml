@@ -56,18 +56,22 @@ jobs:
       - name: build dashboard
         run: |
           echo yahoo > equity.meta
-          python paper_status.py
+          # Alpaca's paper API is sometimes down (weekend maintenance): retry, else keep the current site up
+          python paper_status.py || (sleep 60 && python paper_status.py) || { echo "SKIP_DEPLOY=1" >> "$GITHUB_ENV"; echo "Alpaca unavailable: site not rebuilt"; exit 0; }
           [ "$CRYPTO" = "true" ] || python cryptobot/paper.py --mark || echo "crypto mark skipped"
           python dashboard.py
       - name: encrypt (password page)
+        if: env.SKIP_DEPLOY != '1'
         run: |
           mkdir -p _site
           npx -y staticrypt@3 site/index.html -p "${{ secrets.SITE_PASSWORD }}" --short -d _site \
             --template-title "Trading bot" --template-instructions "Enter the dashboard password." --remember 30
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
+        if: env.SKIP_DEPLOY != '1'
         with: {path: _site}
       - id: deploy1
+        if: env.SKIP_DEPLOY != '1'
         uses: actions/deploy-pages@v4
         continue-on-error: true   # GitHub sometimes can't see the just-uploaded artifact yet; retry below
       - if: steps.deploy1.outcome == 'failure'
