@@ -191,7 +191,7 @@ document.getElementById("theme").onclick=()=>{const dark=document.documentElemen
  document.documentElement.dataset.theme=dark?"light":"dark";localStorage.setItem("theme",document.documentElement.dataset.theme);tabs();render();paperRender();cryptoRender()};
 let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{render();paperRender();cryptoRender()},120)});
 let P=null;
-function paperRender(){const el=document.getElementById("pK");if(!P){el.innerHTML='<p class="muted">Paper account data not available yet.</p>';return}
+function paperRender(){const el=document.getElementById("pK");if(!P){el.innerHTML='<p class="muted">Alpaca\'s paper-trading service is temporarily unavailable (usually weekend maintenance). The ETF bot\'s account and orders are unaffected; this section refills on the next update after Alpaca is back.</p>';return}
  const a=P.account,eq=P.hist.equity,e0=eq[0],day=a.equity-a.last_equity,tot=a.equity/e0-1,sp=P.spy.at(-1)/P.spy[0]-1;
  const ago=Math.round((Date.now()-new Date(P.updated))/6e4);document.getElementById("pUpd").textContent=`Updated ${ago<1?"just now":ago+" min ago"} · ${a.number}`;
  const sg=v=>v>=0?"ok":"no",sgn=v=>(v>=0?"+":"−")+usd(Math.abs(v)).slice(1);

@@ -68,7 +68,7 @@ jobs:
             mkdir -p site; openssl enc -d -aes-256-cbc -pbkdf2 -pass env:SITE_PASSWORD -in paper.json.enc -out site/paper.json
             echo "Alpaca unavailable: using the last snapshot"
           else
-            echo "SKIP_DEPLOY=1" >> "$GITHUB_ENV"; echo "Alpaca unavailable and no snapshot: site not rebuilt"; exit 0
+            echo "Alpaca unavailable and no snapshot yet: publishing without the ETF paper section"
           fi
           [ "$CRYPTO" = "true" ] || python cryptobot/paper.py --mark || echo "crypto mark skipped"
           python dashboard.py
