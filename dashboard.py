@@ -84,6 +84,15 @@ if os.path.exists("crypto_equity.csv"):  # crypto bot: backtest (weekly points) 
                    "stats": [[n] + [_st(C[k].loc[end - pd.DateOffset(years=y) if y else None:]) for k in C]
                              for n, y in [("All (since 2015)", 0), ("5 years", 5), ("3 years", 3), ("1 year", 1)]]}
     if os.path.exists("crypto_paper.json"): D["crypto"]["paper"] = json.load(open("crypto_paper.json"))
+if os.path.exists("orb_backtest.csv"):  # MNQ opening-range bot: backtest ($ per 1 contract) + simulated paper account
+    T = pd.read_csv("orb_backtest.csv", parse_dates=["day"])
+    cum = T.pnl.fillna(0).cumsum()
+    yr = T.assign(y=T.day.dt.year).groupby("y")
+    D["orb"] = {"dates": [f"{d:%Y-%m-%d}" for d in T.day], "cum": [round(float(v), 2) for v in cum],
+                "years": [{"y": int(y), "trades": int(g.pnl.notna().sum()), "risk": int((g.skip == "risk").sum()),
+                           "news": int((g.skip == "news").sum()), "win": round(float((g.pnl > 0).sum() / max(g.pnl.notna().sum(), 1)), 3),
+                           "pnl": round(float(g.pnl.sum()), 0)} for y, g in yr]}
+    if os.path.exists("orb_paper.json"): D["orb"]["paper"] = json.load(open("orb_paper.json"))
 tpl = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "dashboard_template.html"), encoding="utf-8").read()
 os.makedirs("site", exist_ok=True)
 open("site/index.html", "w", encoding="utf-8").write(tpl.replace("__DATA__", json.dumps(D, separators=(",", ":"))))

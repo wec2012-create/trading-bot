@@ -46,7 +46,7 @@ th{color:var(--ink2);font-weight:500;font-size:13px}td:first-child,th:first-chil
 </style></head>
 <body><main>
 <header><div><h1>Trading bot</h1><p class="sub">Monthly ETF momentum strategies vs. SPY, $100,000 start</p>
-<p class="sub" style="margin-top:6px"><a href="#paper">ETF bot</a> · <a href="#crypto">Crypto bot</a></p>
+<p class="sub" style="margin-top:6px"><a href="#paper">ETF bot</a> · <a href="#crypto">Crypto bot</a> · <a href="#orb">Nasdaq opening-range bot</a></p>
 <p style="margin-top:8px" id="srcBadge"></p></div>
 <button id="theme" title="Toggle light/dark">◐ Theme</button></header>
 
@@ -95,6 +95,20 @@ dividends reinvested; no taxes or leverage. A backtest is hypothetical: past res
 <li>A full position is sized for 40%/yr volatility per coin and capped at 50% of the account per coin. Whatever isn't in a coin stays in cash.</li>
 <li>It only trades when a coin's weight is off target by more than 5 points. Simulated trades are charged 0.25% (exchange fee plus spread).</li>
 <li>The rules were written down before the first backtest and not tuned. Most of the backtest gain came in 2015–2020; recent years are much weaker.</li></ul></section>
+<h2 style="margin:36px 0 0;font-size:20px" id="orb">Nasdaq opening-range bot (MNQ)</h2>
+<p class="sub">Micro Nasdaq futures, 1 contract ($2 a point), one trade a day at most. Its paper account is simulated by this site: after each session it replays that day's real 5-minute futures bars through the rules. Shown in dollars per contract, on a $10,000 starting balance.</p>
+<section class="card"><div class="row"><h2>MNQ paper account (simulated)</h2><small id="oUpd"></small></div>
+<div class="kpis" id="oK"></div><div class="chart" id="oChart" style="margin-top:14px"></div>
+<h2 style="font-size:15px;margin-top:12px">Recent days</h2><div class="scroll"><table id="oDays"></table></div></section>
+<section class="card"><div class="row"><h2>Backtest: total profit, 1 contract</h2><small>2016–2026 · QQQ 5-minute bars converted to Nasdaq-futures points · hover for values</small></div>
+<div class="chart" id="obChart"></div><div class="scroll" style="margin-top:12px"><table id="obYears"></table></div></section>
+<section class="card"><h2>How the opening-range bot works</h2><ul class="rules">
+<li>Marks the high and low from 9:30 to 9:45 ET (7:30–7:45 Arizona in winter, 6:30–6:45 in summer). No trade yet.</li>
+<li>Buys when a 5-minute candle closes above the high, or sells when one closes below the low. Stop at the other side of the range; target 1.5 times the risk.</li>
+<li>Skips the day if the stop is more than 100 points away, and skips big-news days: Fed decision days, plus mornings with an 8:30 ET report (CPI, jobs, and so on) detected from a pre-market volume spike over 3 times normal.</li>
+<li>Out by 1:00 pm Arizona, never overnight. Costs included: 1 tick of slippage on entries and stops, $1.24 fees per round trip.</li>
+<li>I tested five changes from published research (no target, middle-of-range stop, no news filter, trade only with the first candle, opening-volume filter). None held up in 2022–2026, so the rules are unchanged.</li>
+<li><b>Caution:</b> the 100-point limit was rarely hit when Nasdaq futures were near 4,500 (2016) but blocks most days near 26,000 (2026): 19 trades in 2026. Judged the way the limit works today, the rules lost money in 2016–2021 and made about $700/yr in 2022–2026.</li></ul></section>
 </main>
 <script>
 const D=__DATA__;
@@ -188,8 +202,8 @@ document.getElementById("legend").onclick=e=>{const b=e.target.closest("button")
 document.getElementById("heatSel").onchange=e=>{heatKey=e.target.value;heat()};
 const saved=localStorage.getItem("theme");if(saved)document.documentElement.dataset.theme=saved;
 document.getElementById("theme").onclick=()=>{const dark=document.documentElement.dataset.theme?document.documentElement.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches;
- document.documentElement.dataset.theme=dark?"light":"dark";localStorage.setItem("theme",document.documentElement.dataset.theme);tabs();render();paperRender();cryptoRender()};
-let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{render();paperRender();cryptoRender()},120)});
+ document.documentElement.dataset.theme=dark?"light":"dark";localStorage.setItem("theme",document.documentElement.dataset.theme);tabs();render();paperRender();cryptoRender();orbRender()};
+let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{render();paperRender();cryptoRender();orbRender()},120)});
 let P=null;
 function paperRender(){const el=document.getElementById("pK");if(!P){el.innerHTML='<p class="muted">Alpaca\'s paper-trading service is temporarily unavailable (usually weekend maintenance). The ETF bot\'s account and orders are unaffected; this section refills on the next update after Alpaca is back.</p>';return}
  const a=P.account,eq=P.hist.equity,e0=eq[0],day=a.equity-a.last_equity,tot=a.equity/e0-1,sp=P.spy.at(-1)/P.spy[0]-1;
@@ -231,6 +245,25 @@ function cryptoRender(){const C=D.crypto,ck=document.getElementById("cK");if(!C)
   return`<tr><td>${c}</td><td>${P.pos[c].toFixed(4)}</td><td>${usd(P.last[c])}</td><td>${usd(v)}</td><td>${pct(v/E)}</td><td>${pct(P.targets[c]||0)}</td></tr>`}).join("");
  document.getElementById("cOrd").innerHTML="<tr><th>Time</th><th>Trade</th><th>Price</th><th>Fee</th></tr>"+(P.trades.length?P.trades.slice(0,8).map(t=>
   `<tr><td>${new Date(t.time).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}</td><td>${t.side.toUpperCase()} ${t.qty} ${t.symbol}</td><td>${usd(t.price)}</td><td>$${t.fee.toFixed(2)}</td></tr>`).join(""):'<tr><td colspan="4" class="muted">No trades yet: the bot holds cash while BTC and ETH are below their trend averages.</td></tr>')}
+function orbRender(){const O=D.orb,ok=document.getElementById("oK");if(!O){ok.innerHTML='<p class="muted">Opening-range bot data not available yet.</p>';return}
+ Object.assign(NAMES,{orbbt:"Backtest profit (1 contract)",orbp:"MNQ paper account"});Object.assign(VAR,{orbbt:"--s2",orbp:"--s2"});
+ const sd=v=>(v<0?"−$":"$")+Math.abs(Math.round(v)).toLocaleString();
+ chart(document.getElementById("obChart"),{i0:0,dt:O.dates.map(d=>new Date(d+"T00:00:00")),v:{orbbt:O.cum}},{h:260,fy:sd,ft:sd});
+ document.getElementById("obYears").innerHTML="<tr><th>Year</th><th>Trades</th><th>Win rate</th><th>Skipped: stop > 100 pts</th><th>Skipped: news</th><th>Profit</th></tr>"+
+  O.years.slice().reverse().map(y=>`<tr><td>${y.y}</td><td>${y.trades}</td><td>${pct(y.win)}</td><td>${y.risk}</td><td>${y.news}</td><td class="${y.pnl>=0?"ok":"no"}">${sd(y.pnl)}</td></tr>`).join("");
+ const P=O.paper;if(!P){ok.innerHTML='<p class="muted">The simulated MNQ account starts with the next trading day.</p>';return}
+ const tr=P.days.filter(d=>d.pnl!=null),pl=tr.reduce((a,d)=>a+d.pnl,0),w=tr.filter(d=>d.pnl>0).length,ago=Math.round((Date.now()-new Date(P.updated))/6e4);
+ document.getElementById("oUpd").textContent=`Updated ${ago<1?"just now":ago<120?ago+" min ago":Math.round(ago/60)+" h ago"}`;
+ ok.innerHTML=[["Balance",usd(P.equity),`Started ${fmtD(new Date(P.start+"T00:00:00"))} with $10,000`],["Profit since start",`<span class="${pl>=0?"ok":"no"}">${sd(pl)}</span>`,"1 contract"],
+  ["Trades",tr.length,`${P.days.length} sessions checked`],["Win rate",tr.length?pct(w/tr.length):"—",`${w} of ${tr.length}`]]
+  .map(([l,v,n])=>`<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="n">${n}</div></div>`).join("");
+ const ch=document.getElementById("oChart");if(P.hist.equity.length<2)ch.innerHTML='<p class="muted">The chart starts after the second session.</p>';
+ else chart(ch,{i0:0,dt:P.hist.dates.map(d=>new Date(d+"T00:00:00")),v:{orbp:P.hist.equity}},{h:220,fy:v=>usd(v),ft:usd});
+ const R={risk:"Skipped: stop over 100 pts",news:"Skipped: big-news day","no breakout":"No breakout","no data":"No data"};
+ document.getElementById("oDays").innerHTML="<tr><th>Day</th><th>Result</th><th>Entry</th><th>Stop</th><th>Exit</th><th>Profit</th></tr>"+(P.days.length?P.days.slice(0,10).map(d=>d.pnl==null?
+  `<tr><td>${d.day}</td><td>${R[d.skip]||d.skip}</td><td></td><td></td><td></td><td></td></tr>`:
+  `<tr><td>${d.day}</td><td>${d.side>0?"Long":"Short"} · ${d.why==="target"?"hit target":d.why==="stop"?"stopped out":"closed at 1 pm AZ"}</td><td>${d.entry.toLocaleString()}</td><td>${d.stop.toLocaleString()}</td><td>${d.exit.toLocaleString()}</td><td class="${d.pnl>=0?"ok":"no"}">${sd(d.pnl)}</td></tr>`).join(""):
+  '<tr><td colspan="6" class="muted">No sessions yet.</td></tr>')}
 document.getElementById("tabs").onclick=e=>{const b=e.target.closest("button");if(b)setView(b.dataset.v)};
-alloc();if(location.hash.length>1&&D.series[location.hash.slice(1)])setView(location.hash.slice(1));else{tabs();render()}loadPaper();setInterval(loadPaper,60000);cryptoRender();
+alloc();if(location.hash.length>1&&D.series[location.hash.slice(1)])setView(location.hash.slice(1));else{tabs();render()}loadPaper();setInterval(loadPaper,60000);cryptoRender();orbRender();
 </script></body></html>
