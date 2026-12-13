@@ -134,6 +134,38 @@ try:  # Compare all bots: weekly growth of $100k over the common period (ORB: 1 
                 "corr": {"keys": bots, "m": [[round(float(R[a].corr(R[b])), 2) for b in bots] for a in bots]}}
 except Exception as ex:
     print("compare skipped:", ex)
+COMBO_START, COMBO_CASH, COMBO_COST = "2026-12-14", 100_000.0, 0.0005
+try:  # Combined bot: $100k simulated, 25% in each bot's paper account, rebalanced to equal weights every Friday
+    sl = {}
+    if D.get("paper") and D["paper"].get("hist"): sl["etf"] = D["paper"]["hist"]
+    for k in ("crypto", "orb", "fut"):
+        pp = (D.get(k) or {}).get("paper")
+        if pp and pp["hist"]["dates"]: sl[k] = pp["hist"]
+    S0 = pd.Timestamp(COMBO_START); eqs = {}
+    for k, h in sl.items():
+        x = pd.Series(h["equity"], index=pd.to_datetime(h["dates"])); eqs[k] = x[~x.index.duplicated(keep="last")].sort_index()
+    idx = sorted({d for x in eqs.values() for d in x.index if d > S0})
+    names = ["etf", "crypto", "orb", "fut"]
+    V = {k: COMBO_CASH / len(names) for k in names}; out_d, out_e = [f"{S0:%Y-%m-%d}"], [COMBO_CASH]
+    for i, d in enumerate(idx):
+        for k in names:
+            if k not in eqs: continue
+            x = eqs[k]; prev = x[x.index < d]
+            if len(prev) and d in x.index and prev.iloc[-1] > 0: V[k] *= x[d] / prev.iloc[-1]
+        tot = sum(V.values())
+        if d.day_of_week == 4 and d.date() < pd.Timestamp.now().date():  # Friday: back to 25% each
+            moved = sum(abs(v - tot / len(V)) for v in V.values()) / 2
+            tot -= moved * COMBO_COST; V = {k: tot / len(V) for k in V}
+        out_d.append(f"{d:%Y-%m-%d}"); out_e.append(round(tot, 2))
+    spy = None
+    if "etf" in sl and D["paper"].get("spy"):
+        sp = pd.Series(D["paper"]["spy"], index=pd.to_datetime(D["paper"]["hist"]["dates"]))
+        base = sp.asof(S0) if (sp.index <= S0).any() else sp.iloc[0]
+        spy = [round(float(COMBO_CASH * sp.asof(pd.Timestamp(d)) / base), 2) if (sp.index <= pd.Timestamp(d)).any() else COMBO_CASH for d in out_d]
+    D["combo"] = {"start": COMBO_START, "dates": out_d, "equity": out_e, "spy": spy, "have": list(eqs),
+                  "sleeves": {k: round(v, 2) for k, v in V.items()}}
+except Exception as ex:
+    print("combined bot skipped:", ex)
 tpl = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "dashboard_template.html"), encoding="utf-8").read()
 os.makedirs("site", exist_ok=True)
 open("site/index.html", "w", encoding="utf-8").write(tpl.replace("__DATA__", json.dumps(D, separators=(",", ":"))))

@@ -130,6 +130,19 @@ dividends reinvested; no taxes or leverage. A backtest is hypothetical: past res
 <li>The whole portfolio is scaled to about 12% yearly volatility, at most 6 times the account in total exposure. It rebalances every Friday; costs of 3 bp of the amount traded are included.</li>
 <li>The rules were written down before the first test and not tuned. Backtest Sharpe 0.58: a Sharpe above 1 wasn't reachable without overfitting, and with free data it can't use carry (the extra return from the gap between near and far contract prices), the main thing that lifts professional funds.</li>
 <li>Free Yahoo futures data jumps when contracts roll over; those jumps are filtered out, but the backtest is less exact than the ETF bot's.</li></ul></section>
+</div><div class="botv" id="bot-combo">
+<h2 style="margin:28px 0 0;font-size:20px">Combined bot: all four in one account</h2>
+<p class="sub">A $100,000 simulated account split 25% into each bot (ETF, crypto, Nasdaq opening-range, futures), following each bot's paper account day by day and rebalanced back to 25% each every Friday.</p>
+<section class="card"><div class="row"><h2>Combined paper account (simulated)</h2><small id="kUpd"></small></div>
+<div class="kpis" id="kK"></div><div class="legend" id="kLeg" style="margin-top:14px"></div><div class="chart" id="kChart"></div>
+<h2 style="font-size:15px;margin-top:12px">Where the money is</h2><div class="scroll"><table id="kSl"></table></div></section>
+<section class="card"><div class="row"><h2>Combined backtest: growth of $100,000</h2><small>Since 2016 (all four have data) · log scale · weekly points</small></div>
+<div class="legend" id="kbLeg"></div><div class="chart" id="kbChart"></div><div class="scroll" style="margin-top:12px"><table id="kbTab"></table></div></section>
+<section class="card"><h2>How the combined bot works</h2><ul class="rules">
+<li>It owns a 25% slice of each bot. Each day, every slice grows or shrinks by that bot's paper-account return, so it trades exactly what the four bots trade, scaled to its share.</li>
+<li>Every Friday it moves money between slices so each is back to 25%, paying 0.05% on the amount moved. Selling a bit of what did well and adding to what lagged is what keeps the mix balanced.</li>
+<li>Why combine: the bots mostly don't move together (see Compare all), so their ups and downs partly cancel. In the backtest that gave a higher Sharpe and a smaller worst drop than any single bot.</li>
+<li><b>Caution:</b> the backtest leans on crypto's 2016–2020 boom, which probably won't repeat. And doing this with real money would need about $1M+, because the futures bot alone needs that much to hold whole contracts. Here it's simulated.</li></ul></section>
 </div><div class="botv" id="bot-all">
 <h2 style="margin:28px 0 0;font-size:20px">Compare all four bots</h2>
 <p class="sub">Backtests over the period all four have data, rebased to $100,000. The opening-range bot is 1 MNQ contract on a $10,000 account; a bigger account would shrink its returns and risk in proportion. "All four combined" splits the money equally and rebalances weekly.</p>
@@ -316,14 +329,33 @@ function futRender(){const F=D.fut,fk=document.getElementById("fK");if(!F){fk.in
   `<tr><td>${p.market} <span class="muted">${p.symbol}</span></td><td class="${p.qty>0?"ok":"no"}">${p.qty>0?"+":""}${p.qty}</td><td>${usd(Math.abs(p.notional))}</td><td>${pct(p.weight)}</td><td>${pct(p.target)}</td></tr>`).join(""):'<tr><td colspan="5" class="muted">No positions yet: the first trades happen after the next session.</td></tr>');
  document.getElementById("fOrd").innerHTML="<tr><th>Day</th><th>Trade</th><th>Market</th><th>Price</th></tr>"+(P.trades.length?P.trades.slice(0,25).map(t=>
   `<tr><td>${t.day}</td><td>${t.side.toUpperCase()} ${t.qty} ${t.symbol}</td><td>${t.market}</td><td>${t.price.toLocaleString(undefined,{maximumSignificantDigits:6})}</td></tr>`).join(""):'<tr><td colspan="4" class="muted">No trades yet.</td></tr>')}
-const BOTS=[["etf","ETF bot (v5)"],["crypto","Crypto bot"],["orb","Nasdaq opening-range"],["fut","Futures bot"],["all","Compare all"]];let bot="etf",cmpWin=0,cmpHide=new Set();
-function botRender(){({etf:()=>{tabs();render();paperRender()},crypto:cryptoRender,orb:orbRender,fut:futRender,all:compareRender})[bot]()}
+const BOTS=[["etf","ETF bot (v5)"],["crypto","Crypto bot"],["orb","Nasdaq opening-range"],["fut","Futures bot"],["combo","Combined (all four)"],["all","Compare all"]];let bot="etf",cmpWin=0,cmpHide=new Set();
+function botRender(){({etf:()=>{tabs();render();paperRender()},crypto:cryptoRender,orb:orbRender,fut:futRender,combo:comboRender,all:compareRender})[bot]()}
 function setBot(b,push=true){bot=b;document.querySelectorAll(".botv").forEach(e=>e.classList.toggle("on",e.id==="bot-"+b));
  document.getElementById("botTabs").innerHTML=BOTS.map(([k,n])=>`<button role="tab" data-b="${k}" aria-pressed="${k===b}">${n}</button>`).join("");
  if(push)history.replaceState(null,"","#"+(b==="etf"?"":b));botRender()}
 document.getElementById("botTabs").onclick=e=>{const t=e.target.closest("button");if(t)setBot(t.dataset.b)};
+function comboRender(){const K=D.combo,kk=document.getElementById("kK");
+ Object.assign(NAMES,{kpap:"Combined paper account",kspy:"SPY (same start)",cmp_all:"Combined bot (backtest)"});Object.assign(VAR,{kpap:"--s5",kspy:"--s3",cmp_all:"--s5"});
+ const leg=(id,ks)=>document.getElementById(id).innerHTML=ks.map(k=>`<span class="badge"><span class="sw" style="background:${col(k)}"></span>${NAMES[k]}</span>`).join(" ");
+ const C=D.cmp;if(C){leg("kbLeg",["cmp_all","SPY"]);
+  chart(document.getElementById("kbChart"),{i0:0,dt:C.dates.map(d=>new Date(d+"T00:00:00")),v:{cmp_all:C.series.cmp_all,SPY:C.series.SPY}},{log:true,h:300,fy:v=>v>=1e6?"$"+(v/1e6).toFixed(1)+"M":"$"+Math.round(v/1e3)+"k",ft:usd});
+  document.getElementById("kbTab").innerHTML="<tr><th>Period</th><th>Combined CAGR</th><th>Sharpe</th><th>Worst drop</th><th>SPY CAGR</th><th>SPY Sharpe</th><th>SPY worst drop</th></tr>"+
+   C.windows.map(w=>{const a=w.s.cmp_all,b=w.s.SPY;return`<tr><td>${w.name}</td><td class="${a.cagr>=.1?"ok":""}">${pct(a.cagr)}</td><td>${a.sh.toFixed(2)}</td><td>${pct(a.dd)}</td><td>${pct(b.cagr)}</td><td>${b.sh.toFixed(2)}</td><td>${pct(b.dd)}</td></tr>`}).join("")}
+ if(!K){kk.innerHTML='<p class="muted">Combined account data not available yet.</p>';return}
+ const E=K.equity.at(-1),tot=E/1e5-1,sp=K.spy?K.spy.at(-1)/1e5-1:null,sg=v=>v>=0?"ok":"no";
+ document.getElementById("kUpd").textContent=`Started ${fmtD(new Date(K.start+"T00:00:00"))}`;
+ kk.innerHTML=[["Balance",usd(E),"Started with $100,000"],["Since start",`<span class="${sg(tot)}">${pct(tot,2)}</span>`,`Through ${fmtD(new Date(K.dates.at(-1)+"T00:00:00"))}`],
+  ["vs. SPY same period",sp==null?"—":`<span class="${sg(tot-sp)}">${(tot-sp>=0?"+":"−")+Math.abs((tot-sp)*100).toFixed(2)} pts</span>`,sp==null?"":`SPY ${pct(sp,2)}`],["Bots included",K.have.length+" of 4",K.have.length<4?"Waiting for data from the others":"All four running"]]
+  .map(([l,v,n])=>`<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="n">${n}</div></div>`).join("");
+ const ch=document.getElementById("kChart");
+ if(K.equity.length<2){ch.innerHTML='<p class="muted">The chart starts after the first trading day.</p>';document.getElementById("kLeg").innerHTML=""}
+ else{const v={kpap:K.equity};if(K.spy)v.kspy=K.spy;leg("kLeg",Object.keys(v));chart(ch,{i0:0,dt:K.dates.map(d=>new Date(d+"T00:00:00")),v},{h:240,fy:v=>"$"+Math.round(v/1e3)+"k",ft:usd})}
+ const L={etf:["cmp_etf","ETF bot (v5)"],crypto:["cmp_crypto","Crypto bot"],orb:["cmp_orb","Nasdaq opening-range"],fut:["cmp_fut","Futures bot"]};VAR.cmp_etf="--s1";VAR.cmp_crypto="--s4";VAR.cmp_orb="--s2";VAR.cmp_fut="--s6";
+ document.getElementById("kSl").innerHTML="<tr><th>Slice</th><th>Value</th><th>Share now</th><th>Return since start</th></tr>"+Object.entries(K.sleeves).map(([k,v])=>
+  `<tr><td><span class="sw" style="background:${col(L[k][0])}"></span> ${L[k][1]}</td><td>${usd(v)}</td><td>${pct(v/E)}</td><td class="${sg(v/25e3-1)}">${K.have.includes(k)?pct(v/25e3-1,2):"waiting for data"}</td></tr>`).join("")}
 function compareRender(){const C=D.cmp;if(!C){document.getElementById("cmpTab").innerHTML='<tr><td class="muted">Comparison data not available.</td></tr>';return}
- Object.assign(NAMES,{cmp_etf:"ETF bot (v5)",cmp_crypto:"Crypto bot",cmp_orb:"Nasdaq opening-range",cmp_fut:"Futures bot",cmp_all:"All four combined",SPY:"SPY buy & hold"});
+ Object.assign(NAMES,{cmp_etf:"ETF bot (v5)",cmp_crypto:"Crypto bot",cmp_orb:"Nasdaq opening-range",cmp_fut:"Futures bot",cmp_all:"Combined bot (all four)",SPY:"SPY buy & hold"});
  Object.assign(VAR,{cmp_etf:"--s1",cmp_crypto:"--s4",cmp_orb:"--s2",cmp_fut:"--s6",cmp_all:"--s5",SPY:"--s3"});
  const K=Object.keys(C.series);
  document.getElementById("cmpLeg").innerHTML=K.map(k=>`<button data-k="${k}" aria-pressed="${!cmpHide.has(k)}"><span class="sw" style="background:${col(k)}"></span>${NAMES[k]}</button>`).join("");
@@ -342,6 +374,7 @@ function compareRender(){const C=D.cmp;if(!C){document.getElementById("cmpTab").
  const cp=D.crypto&&D.crypto.paper;if(cp)rows.push(["cmp_crypto",cp.start,cp.hist.equity.at(-1)/1e5-1,cp.updated,"Simulated"]);
  const op=D.orb&&D.orb.paper;if(op)rows.push(["cmp_orb",op.start,op.equity/1e4-1,op.updated,"Simulated, 1 contract on $10,000"]);
  const fp=D.fut&&D.fut.paper;if(fp)rows.push(["cmp_fut",fp.start,fp.equity/1e6-1,fp.updated,"Simulated, $1,000,000"]);
+ const kp=D.combo;if(kp)rows.push(["cmp_all",kp.start,kp.equity.at(-1)/1e5-1,fp&&fp.updated,"Simulated, $100,000 split 4 ways"]);
  document.getElementById("cmpPaper").innerHTML="<tr><th>Bot</th><th>Started</th><th>Return since start</th><th>Account</th><th>Updated</th></tr>"+(rows.length?rows.map(([k,st,r,u,a])=>
   `<tr><td><span class="sw" style="background:${col(k)}"></span> ${NAMES[k]}</td><td>${fmtD(new Date(st+"T00:00:00"))}</td><td class="${r>=0?"ok":"no"}">${pct(r,2)}</td><td>${a}</td><td>${ago(u)}</td></tr>`).join(""):'<tr><td colspan="5" class="muted">No paper data yet.</td></tr>')+
   '<tr><td colspan="5" class="muted" style="text-align:left">The paper accounts started on different days, so their returns cover different periods. Give them a few months before reading much into them.</td></tr>'}
