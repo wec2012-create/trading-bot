@@ -41,14 +41,17 @@ th{color:var(--ink2);font-weight:500;font-size:13px}td:first-child,th:first-chil
 .chip{display:inline-block;font-size:12px;padding:1px 7px;margin:1px 2px;border-radius:99px;background:var(--wash);color:var(--ink)}.chip.cash{background:var(--mid)}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.tabs button{padding:7px 14px;border-radius:99px}
 .tabs button[aria-pressed=true]{background:var(--wash);color:var(--s1);font-weight:650;border-color:var(--s1)}
+.tabs.bots{margin-top:18px;padding-bottom:12px;border-bottom:1px solid var(--border)}.tabs.bots button{font-size:15px;padding:8px 16px}
+.botv{display:none}.botv.on{display:block}
 .vwhy{margin-top:10px;padding:10px 14px;border-left:3px solid var(--s1);background:var(--wash);border-radius:6px}
 .hist td,.hist th{text-align:left}.hist td:first-child{white-space:nowrap}ul.rules{margin:8px 0 0;padding-left:20px}ul.rules li{margin:4px 0}small,.muted{color:var(--ink2)}
 </style></head>
 <body><main>
-<header><div><h1>Trading bot</h1><p class="sub">Monthly ETF momentum strategies vs. SPY, $100,000 start</p>
-<p class="sub" style="margin-top:6px"><a href="#paper">ETF bot</a> · <a href="#crypto">Crypto bot</a> · <a href="#orb">Nasdaq opening-range bot</a> · <a href="#fut">Futures bot</a></p>
+<header><div><h1>Trading bot</h1><p class="sub">Four paper-trading bots: ETF, crypto, Nasdaq opening-range and futures</p>
 <p style="margin-top:8px" id="srcBadge"></p></div>
 <button id="theme" title="Toggle light/dark">◐ Theme</button></header>
+<nav class="tabs bots" id="botTabs" role="tablist"></nav>
+<div class="botv" id="bot-etf">
 
 <section class="card" id="paper"><div class="row"><h2>Paper account: live</h2><small id="pUpd"></small></div>
 <p class="sub">Alpaca paper trading (simulated money). Refreshed every 15 minutes on weekdays; this page re-checks every minute.</p>
@@ -81,7 +84,8 @@ th{color:var(--ink2);font-weight:500;font-size:13px}td:first-child,th:first-chil
 <section class="card"><h2 id="rulesH">How it works</h2><div id="rules"></div>
 <p class="muted" style="margin-top:12px">Assumptions: orders fill at the next day's open; 2–5 bp slippage per side; trades under a 2% weight change skipped;
 dividends reinvested; no taxes or leverage. A backtest is hypothetical: past results don't guarantee future returns.</p></section>
-<h2 style="margin:36px 0 0;font-size:20px" id="crypto">Crypto bot</h2>
+</div><div class="botv" id="bot-crypto">
+<h2 style="margin:28px 0 0;font-size:20px" id="crypto">Crypto bot</h2>
 <p class="sub">BTC and ETH trend-following, long or cash, no leverage. Separate from the ETF bot. Its paper account is simulated by this site (no exchange account) and updated every 4 hours.</p>
 <section class="card"><div class="row"><h2>Crypto paper account (simulated)</h2><small id="cUpd"></small></div>
 <div class="kpis" id="cK"></div><div class="legend" id="cLeg" style="margin-top:14px"></div><div class="chart" id="cChart"></div>
@@ -95,7 +99,8 @@ dividends reinvested; no taxes or leverage. A backtest is hypothetical: past res
 <li>A full position is sized for 40%/yr volatility per coin and capped at 50% of the account per coin. Whatever isn't in a coin stays in cash.</li>
 <li>It only trades when a coin's weight is off target by more than 5 points. Simulated trades are charged 0.25% (exchange fee plus spread).</li>
 <li>The rules were written down before the first backtest and not tuned. Most of the backtest gain came in 2015–2020; recent years are much weaker.</li></ul></section>
-<h2 style="margin:36px 0 0;font-size:20px" id="orb">Nasdaq opening-range bot (MNQ)</h2>
+</div><div class="botv" id="bot-orb">
+<h2 style="margin:28px 0 0;font-size:20px" id="orb">Nasdaq opening-range bot (MNQ)</h2>
 <p class="sub">Micro Nasdaq futures, 1 contract ($2 a point), one trade a day at most. Its paper account is simulated by this site: after each session it replays that day's real 5-minute futures bars through the rules. Shown in dollars per contract, on a $10,000 starting balance.</p>
 <section class="card"><div class="row"><h2>MNQ paper account (simulated)</h2><small id="oUpd"></small></div>
 <div class="kpis" id="oK"></div><div class="chart" id="oChart" style="margin-top:14px"></div>
@@ -109,7 +114,8 @@ dividends reinvested; no taxes or leverage. A backtest is hypothetical: past res
 <li>Out by 1:00 pm Arizona, never overnight. Costs included: 1 tick of slippage on entries and stops, $1.24 fees per round trip.</li>
 <li>I tested five changes from published research (no target, middle-of-range stop, no news filter, trade only with the first candle, opening-volume filter). None held up in 2022–2026, so the rules are unchanged.</li>
 <li><b>Caution:</b> the 100-point limit was rarely hit when Nasdaq futures were near 4,500 (2016) but blocks most days near 26,000 (2026): 19 trades in 2026. Judged the way the limit works today, the rules lost money in 2016–2021 and made about $700/yr in 2022–2026.</li></ul></section>
-<h2 style="margin:36px 0 0;font-size:20px" id="fut">Futures bot (40 markets)</h2>
+</div><div class="botv" id="bot-fut">
+<h2 style="margin:28px 0 0;font-size:20px" id="fut">Futures bot (40 markets)</h2>
 <p class="sub">Trend-following plus risk parity across 40 futures markets: stock indexes, bonds, currencies, metals, energy, grains, livestock and softs. Its paper account is simulated by this site with a $1,000,000 balance (holding 40 markets in whole contracts needs about that much), updated daily after the 5 pm ET settle.</p>
 <section class="card"><div class="row"><h2>Futures paper account (simulated)</h2><small id="fUpd"></small></div>
 <div class="kpis" id="fK"></div><div class="legend" id="fLeg" style="margin-top:14px"></div><div class="chart" id="fChart"></div>
@@ -124,6 +130,15 @@ dividends reinvested; no taxes or leverage. A backtest is hypothetical: past res
 <li>The whole portfolio is scaled to about 12% yearly volatility, at most 6 times the account in total exposure. It rebalances every Friday; costs of 3 bp of the amount traded are included.</li>
 <li>The rules were written down before the first test and not tuned. Backtest Sharpe 0.58: a Sharpe above 1 wasn't reachable without overfitting, and with free data it can't use carry (the extra return from the gap between near and far contract prices), the main thing that lifts professional funds.</li>
 <li>Free Yahoo futures data jumps when contracts roll over; those jumps are filtered out, but the backtest is less exact than the ETF bot's.</li></ul></section>
+</div><div class="botv" id="bot-all">
+<h2 style="margin:28px 0 0;font-size:20px">Compare all four bots</h2>
+<p class="sub">Backtests over the period all four have data, rebased to $100,000. The opening-range bot is 1 MNQ contract on a $10,000 account; a bigger account would shrink its returns and risk in proportion. "All four combined" splits the money equally and rebalances weekly.</p>
+<section class="card"><h2>Paper accounts since they started</h2><div class="scroll"><table id="cmpPaper"></table></div></section>
+<section class="card"><div class="row"><h2>Growth of $100,000 (backtest)</h2><small>Log scale · weekly points · click a name to hide it · hover for values</small></div>
+<div class="legend" id="cmpLeg"></div><div class="chart" id="cmpChart"></div></section>
+<section class="card"><div class="row"><h2>Comparison</h2><div class="seg" id="cmpWin"></div></div><p class="sub" style="margin-bottom:8px">Sharpe = return above T-bills per unit of risk. Green CAGR = 10%/yr or more.</p><div class="scroll"><table id="cmpTab"></table></div></section>
+<section class="card"><h2>How closely the bots move together</h2><p class="sub" style="margin-bottom:8px">Correlation of weekly returns: 1 = move together, 0 = unrelated. Lower numbers mean combining them smooths the ride.</p><div class="scroll"><table id="cmpCorr"></table></div></section>
+</div>
 </main>
 <script>
 const D=__DATA__;
@@ -217,8 +232,8 @@ document.getElementById("legend").onclick=e=>{const b=e.target.closest("button")
 document.getElementById("heatSel").onchange=e=>{heatKey=e.target.value;heat()};
 const saved=localStorage.getItem("theme");if(saved)document.documentElement.dataset.theme=saved;
 document.getElementById("theme").onclick=()=>{const dark=document.documentElement.dataset.theme?document.documentElement.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches;
- document.documentElement.dataset.theme=dark?"light":"dark";localStorage.setItem("theme",document.documentElement.dataset.theme);tabs();render();paperRender();cryptoRender();orbRender();futRender()};
-let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{render();paperRender();cryptoRender();orbRender();futRender()},120)});
+ document.documentElement.dataset.theme=dark?"light":"dark";localStorage.setItem("theme",document.documentElement.dataset.theme);botRender()};
+let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(botRender,120)});
 let P=null;
 function paperRender(){const el=document.getElementById("pK");if(!P){el.innerHTML='<p class="muted">Alpaca\'s paper-trading service is temporarily unavailable (usually weekend maintenance). The ETF bot\'s account and orders are unaffected; this section refills on the next update after Alpaca is back.</p>';return}
  const a=P.account,eq=P.hist.equity,e0=eq[0],day=a.equity-a.last_equity,tot=a.equity/e0-1,sp=P.spy.at(-1)/P.spy[0]-1;
@@ -301,6 +316,35 @@ function futRender(){const F=D.fut,fk=document.getElementById("fK");if(!F){fk.in
   `<tr><td>${p.market} <span class="muted">${p.symbol}</span></td><td class="${p.qty>0?"ok":"no"}">${p.qty>0?"+":""}${p.qty}</td><td>${usd(Math.abs(p.notional))}</td><td>${pct(p.weight)}</td><td>${pct(p.target)}</td></tr>`).join(""):'<tr><td colspan="5" class="muted">No positions yet: the first trades happen after the next session.</td></tr>');
  document.getElementById("fOrd").innerHTML="<tr><th>Day</th><th>Trade</th><th>Market</th><th>Price</th></tr>"+(P.trades.length?P.trades.slice(0,25).map(t=>
   `<tr><td>${t.day}</td><td>${t.side.toUpperCase()} ${t.qty} ${t.symbol}</td><td>${t.market}</td><td>${t.price.toLocaleString(undefined,{maximumSignificantDigits:6})}</td></tr>`).join(""):'<tr><td colspan="4" class="muted">No trades yet.</td></tr>')}
+const BOTS=[["etf","ETF bot (v5)"],["crypto","Crypto bot"],["orb","Nasdaq opening-range"],["fut","Futures bot"],["all","Compare all"]];let bot="etf",cmpWin=0,cmpHide=new Set();
+function botRender(){({etf:()=>{tabs();render();paperRender()},crypto:cryptoRender,orb:orbRender,fut:futRender,all:compareRender})[bot]()}
+function setBot(b,push=true){bot=b;document.querySelectorAll(".botv").forEach(e=>e.classList.toggle("on",e.id==="bot-"+b));
+ document.getElementById("botTabs").innerHTML=BOTS.map(([k,n])=>`<button role="tab" data-b="${k}" aria-pressed="${k===b}">${n}</button>`).join("");
+ if(push)history.replaceState(null,"","#"+(b==="etf"?"":b));botRender()}
+document.getElementById("botTabs").onclick=e=>{const t=e.target.closest("button");if(t)setBot(t.dataset.b)};
+function compareRender(){const C=D.cmp;if(!C){document.getElementById("cmpTab").innerHTML='<tr><td class="muted">Comparison data not available.</td></tr>';return}
+ Object.assign(NAMES,{cmp_etf:"ETF bot (v5)",cmp_crypto:"Crypto bot",cmp_orb:"Nasdaq opening-range",cmp_fut:"Futures bot",cmp_all:"All four combined",SPY:"SPY buy & hold"});
+ Object.assign(VAR,{cmp_etf:"--s1",cmp_crypto:"--s4",cmp_orb:"--s2",cmp_fut:"--s6",cmp_all:"--s5",SPY:"--s3"});
+ const K=Object.keys(C.series);
+ document.getElementById("cmpLeg").innerHTML=K.map(k=>`<button data-k="${k}" aria-pressed="${!cmpHide.has(k)}"><span class="sw" style="background:${col(k)}"></span>${NAMES[k]}</button>`).join("");
+ document.getElementById("cmpLeg").onclick=e=>{const t=e.target.closest("button");if(!t)return;const k=t.dataset.k;cmpHide.has(k)?cmpHide.delete(k):cmpHide.add(k);if(cmpHide.size===K.length)cmpHide.delete(k);compareRender()};
+ const v={};K.filter(k=>!cmpHide.has(k)).forEach(k=>v[k]=C.series[k]);
+ chart(document.getElementById("cmpChart"),{i0:0,dt:C.dates.map(d=>new Date(d+"T00:00:00")),v},{log:true,h:340,fy:v=>v>=1e6?"$"+(v/1e6).toFixed(v>=1e7?0:1)+"M":"$"+Math.round(v/1e3)+"k",ft:usd});
+ document.getElementById("cmpWin").innerHTML=C.windows.map((w,i)=>`<button data-i="${i}" aria-pressed="${i===cmpWin}">${w.name}</button>`).join("");
+ document.getElementById("cmpWin").onclick=e=>{const t=e.target.closest("button");if(t){cmpWin=+t.dataset.i;compareRender()}};
+ const W=C.windows[cmpWin].s,best=f=>K.reduce((a,k)=>W[k][f]>W[a][f]?k:a,K[0]);const bs=best("sh"),bc=best("cagr");
+ document.getElementById("cmpTab").innerHTML="<tr><th>Bot</th><th>CAGR</th><th>Sharpe</th><th>Worst drop</th><th>Volatility</th></tr>"+K.map(k=>{const x=W[k];
+  return`<tr><td><span class="sw" style="background:${col(k)}"></span> ${NAMES[k]}</td><td class="${x.cagr>=.1?"ok":""}">${pct(x.cagr)}${k===bc?" ★":""}</td><td>${x.sh.toFixed(2)}${k===bs?" ★":""}</td><td>${pct(x.dd)}</td><td>${pct(x.vol)}</td></tr>`}).join("");
+ const cr=C.corr;document.getElementById("cmpCorr").innerHTML="<tr><th></th>"+cr.keys.map(k=>`<th>${NAMES[k]}</th>`).join("")+"</tr>"+cr.keys.map((a,i)=>
+  `<tr><td>${NAMES[a]}</td>`+cr.m[i].map((x,j)=>i===j?"<td class='muted'>—</td>":hc(x,1).replace(/>[^<]*<\/td>$/,">"+x.toFixed(2)+"</td>")).join("")+"</tr>").join("");
+ const ago=t=>{if(!t)return"—";const m=Math.round((Date.now()-new Date(t))/6e4);return m<60?m+" min ago":m<2880?Math.round(m/60)+" h ago":Math.round(m/1440)+" days ago"};
+ const rows=[];const P=D.paper;if(P&&P.hist&&P.hist.equity.length)rows.push(["cmp_etf",P.hist.dates[0],P.account.equity/P.hist.equity[0]-1,P.updated,"Alpaca paper account"]);
+ const cp=D.crypto&&D.crypto.paper;if(cp)rows.push(["cmp_crypto",cp.start,cp.hist.equity.at(-1)/1e5-1,cp.updated,"Simulated"]);
+ const op=D.orb&&D.orb.paper;if(op)rows.push(["cmp_orb",op.start,op.equity/1e4-1,op.updated,"Simulated, 1 contract on $10,000"]);
+ const fp=D.fut&&D.fut.paper;if(fp)rows.push(["cmp_fut",fp.start,fp.equity/1e6-1,fp.updated,"Simulated, $1,000,000"]);
+ document.getElementById("cmpPaper").innerHTML="<tr><th>Bot</th><th>Started</th><th>Return since start</th><th>Account</th><th>Updated</th></tr>"+(rows.length?rows.map(([k,st,r,u,a])=>
+  `<tr><td><span class="sw" style="background:${col(k)}"></span> ${NAMES[k]}</td><td>${fmtD(new Date(st+"T00:00:00"))}</td><td class="${r>=0?"ok":"no"}">${pct(r,2)}</td><td>${a}</td><td>${ago(u)}</td></tr>`).join(""):'<tr><td colspan="5" class="muted">No paper data yet.</td></tr>')+
+  '<tr><td colspan="5" class="muted" style="text-align:left">The paper accounts started on different days, so their returns cover different periods. Give them a few months before reading much into them.</td></tr>'}
 document.getElementById("tabs").onclick=e=>{const b=e.target.closest("button");if(b)setView(b.dataset.v)};
-alloc();if(location.hash.length>1&&D.series[location.hash.slice(1)])setView(location.hash.slice(1));else{tabs();render()}loadPaper();setInterval(loadPaper,60000);cryptoRender();orbRender();futRender();
+alloc();if(location.hash.length>1&&D.series[location.hash.slice(1)])setView(location.hash.slice(1));else{tabs();render()}loadPaper();setInterval(loadPaper,60000);{const h=location.hash.slice(1);setBot(BOTS.some(b=>b[0]===h)?h:"etf",false)}
 </script></body></html>

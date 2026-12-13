@@ -107,6 +107,33 @@ if os.path.exists("futbot_equity.csv"):  # 40-market futures bot: backtest (week
                 "stats": [[n] + [_fs(F[k].loc[fend - pd.DateOffset(years=y) if y else None:]) for k in F]
                           for n, y in [(f"All (since {F.index[0].year})", 0), ("10 years", 10), ("5 years", 5), ("3 years", 3), ("1 year", 1)]]}
     if os.path.exists("futbot_paper.json"): D["fut"]["paper"] = json.load(open("futbot_paper.json"))
+try:  # Compare all bots: weekly growth of $100k over the common period (ORB: 1 MNQ contract on a $10,000 account)
+    wk = lambda x: x.resample("W-FRI").last()
+    cs_ = {"cmp_etf": wk(E["v5"])}
+    if os.path.exists("crypto_equity.csv"): cs_["cmp_crypto"] = wk(pd.read_csv("crypto_equity.csv", index_col=0, parse_dates=True)["crypto_bot"])
+    if os.path.exists("orb_backtest.csv"):
+        _o = pd.read_csv("orb_backtest.csv", parse_dates=["day"]); cs_["cmp_orb"] = wk((10_000 + _o.pnl.fillna(0).cumsum()).set_axis(_o.day))
+    _f = pd.read_csv("futbot_equity.csv", index_col=0, parse_dates=True) if os.path.exists("futbot_equity.csv") else None
+    if _f is not None: cs_["cmp_fut"] = wk(_f["fut_v2"])
+    cs_["SPY"] = wk(E["SPY"])
+    X = pd.DataFrame(cs_).ffill().dropna()
+    X = X.loc[X.index <= min(v.dropna().index[-1] for v in cs_.values())]
+    R = X.pct_change().dropna()
+    bots = [c for c in X if c.startswith("cmp_")]
+    R.insert(len(bots), "cmp_all", R[bots].mean(axis=1))  # equal split across the bots, rebalanced weekly
+    G = (1 + R).cumprod() * 100_000; G.loc[X.index[0]] = 100_000.0; G = G.sort_index()
+    tb = wk(_f["tbill"]).pct_change().reindex(R.index).fillna(0) if _f is not None and "tbill" in _f else R.iloc[:, 0] * 0
+    def _cs(r):
+        g = (1 + r).prod(); yrs = len(r) / 52.18; ex = r - tb.reindex(r.index).fillna(0); eq = (1 + r).cumprod()
+        return {"cagr": round(float(g ** (1 / yrs) - 1), 4), "sh": round(float(ex.mean() / r.std() * 52.18 ** .5), 2),
+                "dd": round(float((eq / eq.cummax() - 1).min()), 4), "vol": round(float(r.std() * 52.18 ** .5), 4)}
+    end = R.index[-1]
+    D["cmp"] = {"dates": [f"{d:%Y-%m-%d}" for d in G.index], "series": {k: [round(float(v), 2) for v in G[k]] for k in G},
+                "windows": [{"name": n, "s": {k: _cs(R[k].loc[end - pd.DateOffset(years=y) if y else None:]) for k in R}}
+                            for n, y in [(f"Since {R.index[0].year}", 0), ("5 years", 5), ("3 years", 3), ("1 year", 1)]],
+                "corr": {"keys": bots, "m": [[round(float(R[a].corr(R[b])), 2) for b in bots] for a in bots]}}
+except Exception as ex:
+    print("compare skipped:", ex)
 tpl = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "dashboard_template.html"), encoding="utf-8").read()
 os.makedirs("site", exist_ok=True)
 open("site/index.html", "w", encoding="utf-8").write(tpl.replace("__DATA__", json.dumps(D, separators=(",", ":"))))
