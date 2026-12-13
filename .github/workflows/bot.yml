@@ -1,7 +1,7 @@
 name: bot
 # daily  : weekdays after the US close -> refresh prices, month-end paper rebalance, backtest, commit data
 # status : every 15 min in US market hours -> paper account snapshot
-# crypto : every 4 h, every day -> crypto bot + MNQ opening-range replay (both simulated paper accounts) + site refresh
+# crypto : every 4 h, every day -> crypto bot + MNQ opening-range replay + 40-market futures bot (simulated paper accounts) + site refresh
 # Both rebuild the dashboard, encrypt it with SITE_PASSWORD (StatiCrypt) and deploy to GitHub Pages.
 on:
   schedule:
@@ -49,8 +49,9 @@ jobs:
           python cryptobot/backtest.py
           python cryptobot/paper.py --trade
           python orbbot/paper.py || echo "ORB replay skipped (retries next run)"
+          python futbot/paper.py || echo "futures paper skipped (retries next run)"
           git config user.name "trading-bot"; git config user.email "trading-bot@users.noreply.github.com"
-          git add crypto_paper.json crypto_equity.csv orb_paper.json && git commit -qm "crypto $(date -u +%FT%H)" && (git push -q || (git pull --rebase -q && git push -q)) || echo "nothing to commit"
+          git add crypto_paper.json crypto_equity.csv orb_paper.json futbot_paper.json && git commit -qm "crypto $(date -u +%FT%H)" && (git push -q || (git pull --rebase -q && git push -q)) || echo "nothing to commit"
       - name: refresh prices if stale
         if: env.DAILY != 'true'
         run: python -c "import pandas as p,sys;d=p.read_parquet('data/SPY.parquet').index[-1];sys.exit((p.Timestamp.today()-d).days>4)" || python fetch_free.py

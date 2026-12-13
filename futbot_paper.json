@@ -1,0 +1,15 @@
+{
+ "start": "2026-12-14",
+ "equity": 1000000.0,
+ "pos": {},
+ "last_day": null,
+ "hist": {
+  "dates": [],
+  "equity": [],
+  "es": []
+ },
+ "trades": [],
+ "es0": null,
+ "positions": [],
+ "updated": "2026-12-13T12:00:00+00:00"
+}

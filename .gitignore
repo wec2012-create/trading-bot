@@ -13,6 +13,6 @@ data/hourly/
 hourly_returns.csv
 futures_equity.csv
 data/crypto/
-futbot/
+
 paper.json.enc
 data/orb/

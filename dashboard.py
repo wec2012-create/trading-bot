@@ -93,6 +93,20 @@ if os.path.exists("orb_backtest.csv"):  # MNQ opening-range bot: backtest ($ per
                            "news": int((g.skip == "news").sum()), "win": round(float((g.pnl > 0).sum() / max(g.pnl.notna().sum(), 1)), 3),
                            "pnl": round(float(g.pnl.sum()), 0)} for y, g in yr]}
     if os.path.exists("orb_paper.json"): D["orb"]["paper"] = json.load(open("orb_paper.json"))
+if os.path.exists("futbot_equity.csv"):  # 40-market futures bot: backtest (weekly points) + simulated paper account
+    F = pd.read_csv("futbot_equity.csv", index_col=0, parse_dates=True)
+    TB = F.pop("tbill").pct_change() if "tbill" in F else None  # Sharpe = return over T-bills (collateral earns them)
+    F = F[["fut_v2", "ES_hold"]]
+    Fw = F.resample("W-FRI").last().dropna()
+    def _fs(x):
+        r = x.pct_change().dropna(); yrs = (x.index[-1] - x.index[0]).days / 365.25
+        return {"cagr": round(float((x.iloc[-1] / x.iloc[0]) ** (1 / yrs) - 1), 4), "sh": round(float((r - (0 if TB is None else TB.reindex(r.index).fillna(0))).mean() / r.std() * 252 ** .5), 2),
+                "dd": round(float((x / x.cummax() - 1).min()), 4)}
+    fend = F.index[-1]
+    D["fut"] = {"dates": [f"{d:%Y-%m-%d}" for d in Fw.index], "series": {k: [round(float(v), 2) for v in Fw[k]] for k in F},
+                "stats": [[n] + [_fs(F[k].loc[fend - pd.DateOffset(years=y) if y else None:]) for k in F]
+                          for n, y in [(f"All (since {F.index[0].year})", 0), ("10 years", 10), ("5 years", 5), ("3 years", 3), ("1 year", 1)]]}
+    if os.path.exists("futbot_paper.json"): D["fut"]["paper"] = json.load(open("futbot_paper.json"))
 tpl = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "dashboard_template.html"), encoding="utf-8").read()
 os.makedirs("site", exist_ok=True)
 open("site/index.html", "w", encoding="utf-8").write(tpl.replace("__DATA__", json.dumps(D, separators=(",", ":"))))
