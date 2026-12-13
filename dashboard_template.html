@@ -353,7 +353,7 @@ function comboRender(){const K=D.combo,kk=document.getElementById("kK");
  else{const v={kpap:K.equity};if(K.spy)v.kspy=K.spy;leg("kLeg",Object.keys(v));chart(ch,{i0:0,dt:K.dates.map(d=>new Date(d+"T00:00:00")),v},{h:240,fy:v=>"$"+Math.round(v/1e3)+"k",ft:usd})}
  const L={etf:["cmp_etf","ETF bot (v5)"],crypto:["cmp_crypto","Crypto bot"],orb:["cmp_orb","Nasdaq opening-range"],fut:["cmp_fut","Futures bot"]};VAR.cmp_etf="--s1";VAR.cmp_crypto="--s4";VAR.cmp_orb="--s2";VAR.cmp_fut="--s6";
  document.getElementById("kSl").innerHTML="<tr><th>Slice</th><th>Value</th><th>Share now</th><th>Return since start</th></tr>"+Object.entries(K.sleeves).map(([k,v])=>
-  `<tr><td><span class="sw" style="background:${col(L[k][0])}"></span> ${L[k][1]}</td><td>${usd(v)}</td><td>${pct(v/E)}</td><td class="${sg(v/25e3-1)}">${K.have.includes(k)?pct(v/25e3-1,2):"waiting for data"}</td></tr>`).join("")}
+  `<tr><td><span class="sw" style="background:${col(L[k][0])}"></span> ${L[k][1]}</td><td>${usd(v)}</td><td>${pct(v/E)}</td><td class="${K.have.includes(k)?sg(v/25e3-1):"muted"}">${K.have.includes(k)?pct(v/25e3-1,2):"waiting for data"}</td></tr>`).join("")}
 function compareRender(){const C=D.cmp;if(!C){document.getElementById("cmpTab").innerHTML='<tr><td class="muted">Comparison data not available.</td></tr>';return}
  Object.assign(NAMES,{cmp_etf:"ETF bot (v5)",cmp_crypto:"Crypto bot",cmp_orb:"Nasdaq opening-range",cmp_fut:"Futures bot",cmp_all:"Combined bot (all four)",SPY:"SPY buy & hold"});
  Object.assign(VAR,{cmp_etf:"--s1",cmp_crypto:"--s4",cmp_orb:"--s2",cmp_fut:"--s6",cmp_all:"--s5",SPY:"--s3"});
