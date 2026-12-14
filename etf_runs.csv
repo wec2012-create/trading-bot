@@ -1,0 +1,3 @@
+session,run_utc,rebalance_day,orders_sent,orders_failed,status
+2026-12-10,2026-12-11T04:27+00:00,1,,0,ok (initial buy; started by hand)
+2026-12-11,2026-12-11T22:51+00:00,0,0,0,ok (from the daily data commit)

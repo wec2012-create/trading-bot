@@ -1,4 +1,4 @@
-﻿"""Rebalance an Alpaca PAPER account to the bot's target portfolio (bot_signal.py).
+"""Rebalance an Alpaca PAPER account to the bot's target portfolio (bot_signal.py).
 
   python alpaca_trade.py                       # dry run: show account, targets and the orders it WOULD send
   python alpaca_trade.py --execute             # send the orders (market, day; queued for next open if closed)
@@ -13,6 +13,7 @@ from alpaca.trading.requests import GetCalendarRequest, MarketOrderRequest
 import bot_signal as bs
 
 MIN_CHG = 0.02  # same no-trade band as the backtest: skip changes under 2% of equity
+RUN = {}  # what the scheduled run did, appended to etf_runs.csv (forward-test tracker; no account data)
 
 
 def client():
@@ -46,6 +47,7 @@ def main():
     a = ap.parse_args(); c = client(); is_me = False; session = None
     if a.sched:
         ok, is_me, session, why = schedule_today(c); print("Schedule check:", why)
+        RUN.update(session=session, rebalance=ok)
         if not ok: return
     sig = bs.load_signals(); asof = sig.index[-1]
     if session is not None and asof.date() != session:
@@ -68,6 +70,7 @@ def main():
         print(f"  {s:<5} now {cur * px[s] / eq:6.1%}  target {want:6.1%}  -> {dq:+,.0f} sh")
         if dq and (chg >= MIN_CHG or q == 0): orders.append((s, dq, px[s]))
     orders.sort(key=lambda o: o[1])  # sells first, freeing cash for buys
+    RUN["sent"] = 0; RUN["failed"] = 0
     if not orders: print("No trades needed."); return
     print(("SENDING" if a.execute else "DRY RUN, would send") + f" {len(orders)} orders:")
     os.makedirs("logs", exist_ok=True); new = not os.path.exists("logs/trades.csv")
@@ -81,10 +84,30 @@ def main():
             try:
                 o = c.submit_order(MarketOrderRequest(symbol=s, qty=abs(dq), side=side, time_in_force=TimeInForce.DAY))
                 w.writerow([dt.datetime.now().isoformat(timespec="seconds"), s, side.value, abs(dq), p, o.status, o.id])
+                RUN["sent"] += 1
             except Exception as ex:
+                RUN["failed"] += 1
                 print(f"    FAILED: {ex}"); w.writerow([dt.datetime.now().isoformat(timespec="seconds"), s, side.value, abs(dq), p, f"error: {ex}", ""])
     if not a.execute: print("Nothing sent. Re-run with --execute to place these paper orders.")
 
 
+def log_run(status):
+    """One row per scheduled run, so the site can spot missed or failed days."""
+    new = not os.path.exists("etf_runs.csv")
+    with open("etf_runs.csv", "a", newline="") as f:
+        w = csv.writer(f)
+        if new: w.writerow(["session", "run_utc", "rebalance_day", "orders_sent", "orders_failed", "status"])
+        w.writerow([RUN.get("session") or dt.date.today(), dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"),
+                    int(bool(RUN.get("rebalance"))), RUN.get("sent", 0), RUN.get("failed", 0), status])
+
+
 if __name__ == "__main__":
-    main()
+    scheduled = "--execute" in sys.argv and any(x.startswith("--only-if") for x in sys.argv)
+    try:
+        main(); status = "ok" if not RUN.get("failed") else "order errors"
+    except SystemExit as e:
+        status = "ok" if e.code in (None, 0) else f"error: {e.code}"[:120]; raise
+    except Exception as e:
+        status = f"error: {e!r}"[:120]; raise
+    finally:
+        if scheduled: log_run(status.replace(",", ";"))

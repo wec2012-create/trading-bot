@@ -36,6 +36,14 @@ o = c.get_orders(GetOrdersRequest(status=QueryOrderStatus.ALL, limit=15))
 out["orders"] = [{"time": (x.filled_at or x.submitted_at).isoformat(timespec="minutes"), "symbol": x.symbol,
                   "side": x.side.value, "qty": float(x.qty or 0), "filled": float(x.filled_qty or 0),
                   "price": f(x.filled_avg_price), "status": x.status.value} for x in o]
+# Every closed order since the account started (forward-test tracker: fill prices vs. the backtest's next-open fills)
+t0 = dt.datetime.combine(d[0] - dt.timedelta(days=1), dt.time(), dt.timezone.utc)
+co = c.get_orders(GetOrdersRequest(status=QueryOrderStatus.CLOSED, after=t0, limit=500))
+ny = lambda t: pd.Timestamp(t).tz_convert("America/New_York").date().isoformat()
+out["fills"] = [{"date": ny(x.filled_at), "symbol": x.symbol, "side": x.side.value, "qty": float(x.filled_qty),
+                 "price": f(x.filled_avg_price)} for x in co if x.filled_at and float(x.filled_qty or 0) > 0]
+out["unfilled"] = [{"date": ny(x.submitted_at), "symbol": x.symbol, "status": x.status.value}
+                   for x in co if not float(x.filled_qty or 0) and x.status.value in ("rejected", "expired", "canceled")]
 os.makedirs("site", exist_ok=True)
 json.dump(out, open("site/paper.json.tmp", "w")); os.replace("site/paper.json.tmp", "site/paper.json")
 print(f"paper.json: equity ${eq:,.2f}, {len(pos)} positions, {len(o)} orders")

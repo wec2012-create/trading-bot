@@ -166,6 +166,89 @@ try:  # Combined bot: $100k simulated, 25% in each bot's paper account, rebalanc
                   "sleeves": {k: round(v, 2) for k, v in V.items()}}
 except Exception as ex:
     print("combined bot skipped:", ex)
+FWD_DAYS, FWD_REBAL = 91, 12  # recommended minimum forward test: 3 months, about 12 rebalance days
+try:  # ETF bot forward-test tracker: is the paper account doing what the backtest says it should?
+    P = D.get("paper") or (json.load(open("site/paper.json")) if os.path.exists("site/paper.json") else None)
+    if P and P.get("hist") and P["hist"]["dates"]:
+        import bot_signal as bs
+        start = pd.Timestamp(P["hist"]["dates"][0]); today = pd.Timestamp.now(tz="America/New_York").tz_localize(None).normalize()
+        spy_idx = pd.read_parquet("data/SPY.parquet").index; spy_idx = pd.DatetimeIndex(pd.to_datetime(spy_idx).date)
+        days = spy_idx[spy_idx >= start]  # completed trading sessions since the start
+        me = bs.month_end_positions(spy_idx); pos = {d: i for i, d in enumerate(spy_idx)}
+        due = [d for d in days if any(pos[d] - j in bs.OFFSETS for j in me)]
+        runs = pd.read_csv("etf_runs.csv", dtype=str).fillna("") if os.path.exists("etf_runs.csv") else pd.DataFrame(columns=["session", "status", "rebalance_day"])
+        okr = runs[runs.status.str.startswith("ok")]
+        ran = set(pd.to_datetime(okr.session)); bad = runs[~runs.status.str.startswith("ok")]
+        missed = [d for d in days if d not in ran and pd.Timestamp(d) not in set(pd.to_datetime(bad.session))]
+        reb_done = sum(1 for d in due if d in ran) + int(any((okr.rebalance_day == "1") & (pd.to_datetime(okr.session) == start)) and start not in due)
+        # Fill prices vs. the backtest's assumption (that day's open): + = paid more than the backtest
+        fl = []
+        for x in P.get("fills", []):
+            fp = f"data/{x['symbol']}.parquet"
+            if not os.path.exists(fp) or not x.get("price"): continue
+            o = pd.read_parquet(fp)["open"]; o.index = pd.to_datetime(o.index).date; ref = o.get(pd.Timestamp(x["date"]).date())
+            if ref is None or not ref: continue
+            sgn = 1 if x["side"] == "buy" else -1
+            fl.append((sgn * (x["price"] / ref - 1), x["qty"] * x["price"]))
+        slip = sum(a * w for a, w in fl) / sum(w for _, w in fl) if fl else None
+        # Paper account vs. the v5 backtest over the same dates (backtest = daily-rebalanced v5, fills at next open)
+        pe = pd.Series(P["hist"]["equity"], index=pd.to_datetime(P["hist"]["dates"]))
+        bt5 = E["v5"]; common = pe.index[(pe.index >= bt5.index[0]) & (pe.index <= bt5.index[-1])]
+        bts = bt5.reindex(common, method="ffill") if len(common) else None
+        gap = corr = None; nret = max(len(common) - 1, 0)
+        if bts is not None and len(common) >= 2:
+            pr, br = pe[common].iloc[-1] / pe[common].iloc[0] - 1, bts.iloc[-1] / bts.iloc[0] - 1; gap = float(pr - br)
+            if nret >= 10: corr = float(pe[common].pct_change().corr(bts.pct_change()))
+        # Holdings vs. the bot's current target
+        T = {k: v for k, v in (P.get("targets") or {}).items() if not k.startswith("BORROW")}
+        W = {x["symbol"]: x["weight"] for x in P.get("positions", [])}
+        drift = max((abs(W.get(k, 0) - T.get(k, 0)) for k in set(T) | set(W)), default=None) if T else None
+        # Next rebalance day (approximate: weekdays, ignores holidays) and whether one has run since the last fill
+        fut = spy_idx.append(pd.bdate_range(spy_idx[-1] + pd.Timedelta(days=1), periods=45))
+        fme = bs.month_end_positions(fut); nxt = next((fut[i] for i in range(len(spy_idx), len(fut)) if any(i - j in bs.OFFSETS for j in fme)), None)
+        last_fill = max((pd.Timestamp(x["date"]) for x in P.get("fills", [])), default=start)
+        settled = any((okr.rebalance_day == "1") & (pd.to_datetime(okr.session) > last_fill))
+        def lvl(v, good, warn):  # pass / warn / fail on an absolute value
+            return "pass" if abs(v) <= good else "warn" if abs(v) <= warn else "fail"
+        el = (today - start).days
+        C = [{"k": "time", "name": "Time on paper", "state": "pass" if el >= FWD_DAYS else "pending",
+              "val": f"{el} of {FWD_DAYS} days", "p": min(el / FWD_DAYS, 1),
+              "note": "Three months covers three full monthly cycles. Six months (182 days) is better."},
+             {"k": "rebal", "name": "Rebalance days completed", "state": "pass" if reb_done >= FWD_REBAL else "pending",
+              "val": f"{reb_done} of {FWD_REBAL}", "p": min(reb_done / FWD_REBAL, 1),
+              "note": "Rebalances happen at month-end and 5, 10 and 15 trading days later, about 4 a month."},
+             {"k": "runs", "name": "Missed or failed daily runs",
+              "state": "pass" if not (len(missed) + len(bad)) else "warn" if len(missed) + len(bad) <= 2 else "fail",
+              "val": f"{len(missed)} missed, {len(bad)} failed of {len(days)} days",
+              "note": ("Missed: " + ", ".join(f"{d:%b %d}" for d in missed[-5:]) + ". ") * bool(missed) +
+                      ("Failed: " + ", ".join(f"{pd.Timestamp(d):%b %d}" for d in bad.session.tail(5)) + ". ") * len(bad) +
+                      "The bot should run after every close; on most days it just checks and does nothing."},
+             {"k": "fills", "name": "Fill prices vs. backtest",
+              "state": "pending" if len(fl) < 10 else lvl(slip * 1e4, 20, 50),
+              "val": "no fills yet" if slip is None else f"{slip * 1e4:+.1f} bp on {len(fl)} fills",
+              "note": "The backtest assumes each trade fills at that day's opening price. + means the paper fills cost more. Under 20 bp is fine."},
+             {"k": "orders", "name": "Rejected or expired orders", "state": "pass" if not P.get("unfilled") else "fail" if len(P["unfilled"]) > 2 else "warn",
+              "val": str(len(P.get("unfilled", []))), "note": "Any here means an order never traded, so the account drifts from the plan."},
+             {"k": "track", "name": "Paper return vs. backtest", "state": "pending" if gap is None or nret < 20 else lvl(gap * 100, 2, 5),
+              "val": "—" if gap is None else f"{gap * 100:+.2f} pts" + (f" · daily correlation {corr:.2f}" if corr is not None else ""),
+              "note": "Same dates, same strategy. Within 2 pts is normal (small fills, rounding, the 2% no-trade band). A big gap means something is off."},
+             {"k": "hold", "name": "Holdings vs. target",
+              "state": "pending" if drift is None else (lambda x: x if settled or x == "pass" else "warn")(lvl(drift * 100, 5, 10)),
+              "val": "—" if drift is None else f"largest difference {drift * 100:.1f} pts",
+              "note": "The bot skips changes under 2% of the account, so small differences are expected. Between rebalance days the "
+                      "target can move away from what was bought; the next rebalance" + (f" (about {nxt:%b %d})" if nxt is not None else "") +
+                      " should close the gap. It only counts as a problem if a gap is still there after a rebalance."}]
+        st = [c["state"] for c in C]
+        verdict = ("fail", "Something needs a look before going live") if "fail" in st else \
+                  ("pass", "Ready to go live with a small amount") if all(x in ("pass", "warn") for x in st) else \
+                  ("pending", f"Keep paper trading: about {max(FWD_DAYS - el, 0)} more days")
+        D["fwd"] = {"start": f"{start:%Y-%m-%d}", "ready": f"{start + pd.Timedelta(days=FWD_DAYS):%Y-%m-%d}",
+                    "verdict": verdict, "checks": C, "next": f"{nxt:%Y-%m-%d}" if nxt is not None else None,
+                    "cmp": {"dates": [f"{d:%Y-%m-%d}" for d in common], "paper": [round(float(v), 2) for v in pe[common]],
+                            "bt": [round(float(v / bts.iloc[0] * pe[common].iloc[0]), 2) for v in bts]} if bts is not None and len(common) else None,
+                    "runs": runs.tail(10).iloc[::-1].to_dict("records")}
+except Exception as ex:
+    print("forward-test tracker skipped:", ex)
 tpl = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "dashboard_template.html"), encoding="utf-8").read()
 os.makedirs("site", exist_ok=True)
 open("site/index.html", "w", encoding="utf-8").write(tpl.replace("__DATA__", json.dumps(D, separators=(",", ":"))))

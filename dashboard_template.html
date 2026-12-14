@@ -45,6 +45,12 @@ th{color:var(--ink2);font-weight:500;font-size:13px}td:first-child,th:first-chil
 .botv{display:none}.botv.on{display:block}
 .vwhy{margin-top:10px;padding:10px 14px;border-left:3px solid var(--s1);background:var(--wash);border-radius:6px}
 .hist td,.hist th{text-align:left}.hist td:first-child{white-space:nowrap}ul.rules{margin:8px 0 0;padding-left:20px}ul.rules li{margin:4px 0}small,.muted{color:var(--ink2)}
+.st{display:inline-flex;align-items:center;justify-content:center;min-width:74px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;border:1px solid}
+.st.pass{color:var(--good);border-color:var(--good)}.st.warn{color:var(--s5);border-color:var(--s5)}.st.fail{color:var(--bad);border-color:var(--bad)}.st.pending{color:var(--ink2);border-color:var(--border)}
+.verdict{margin-top:12px;padding:12px 16px;border-radius:10px;border-left:4px solid var(--ink2);background:var(--wash);font-weight:600}
+.verdict.pass{border-color:var(--good)}.verdict.fail{border-color:var(--bad)}.verdict.pending{border-color:var(--s1)}
+.fwd td,.fwd th{vertical-align:top;text-align:left}.fwd td.note{color:var(--ink2);font-size:13px;max-width:420px}
+.prog{height:6px;background:var(--grid);border-radius:3px;margin-top:5px;width:140px;overflow:hidden}.prog i{display:block;height:100%;background:var(--s1)}
 </style></head>
 <body><main>
 <header><div><h1>Trading bot</h1><p class="sub">Four paper-trading bots: ETF, crypto, Nasdaq opening-range and futures</p>
@@ -59,6 +65,11 @@ th{color:var(--ink2);font-weight:500;font-size:13px}td:first-child,th:first-chil
 <div class="legend" id="pLeg" style="margin-top:14px"></div><div class="chart" id="pChart"></div>
 <div class="grid2" style="margin-top:12px"><div><h2 style="font-size:15px">Positions vs. bot target</h2><div class="scroll"><table id="pPos"></table></div></div>
 <div><h2 style="font-size:15px">Recent orders</h2><div class="scroll"><table id="pOrd"></table></div></div></div></section>
+<section class="card" id="fwd"><div class="row"><h2>Forward test: is it ready for real money?</h2><small id="fwdDates"></small></div>
+<p class="sub">A few months of paper trading can't prove the strategy makes money; telling skill from luck takes years, which is what the backtest is for. What it can prove is that the bot runs every day, gets fair prices and trades like its backtest. Plan: at least 3 months on paper, then go live with a small amount.</p>
+<div id="fwdV"></div><div class="scroll" style="margin-top:12px"><table class="fwd" id="fwdC"></table></div>
+<div class="grid2" style="margin-top:16px"><div><h2 style="font-size:15px">Paper account vs. backtest, same dates</h2><div class="legend" id="fwdLeg"></div><div class="chart" id="fwdChart"></div></div>
+<div><h2 style="font-size:15px">Daily run log</h2><div class="scroll"><table class="hist" id="fwdRuns"></table></div></div></div></section>
 <h2 style="margin:28px 0 0;font-size:20px">Backtest: every version of the bot</h2>
 <p class="sub">Pick a version to see its own backtest, or Compare to overlay them all. v5 is the one trading the paper account.</p>
 <div class="tabs" id="tabs" role="tablist"></div><div id="vIntro"></div>
@@ -330,7 +341,21 @@ function futRender(){const F=D.fut,fk=document.getElementById("fK");if(!F){fk.in
  document.getElementById("fOrd").innerHTML="<tr><th>Day</th><th>Trade</th><th>Market</th><th>Price</th></tr>"+(P.trades.length?P.trades.slice(0,25).map(t=>
   `<tr><td>${t.day}</td><td>${t.side.toUpperCase()} ${t.qty} ${t.symbol}</td><td>${t.market}</td><td>${t.price.toLocaleString(undefined,{maximumSignificantDigits:6})}</td></tr>`).join(""):'<tr><td colspan="4" class="muted">No trades yet.</td></tr>')}
 const BOTS=[["etf","ETF bot (v5)"],["crypto","Crypto bot"],["orb","Nasdaq opening-range"],["fut","Futures bot"],["combo","Combined (all four)"],["all","Compare all"]];let bot="etf",cmpWin=0,cmpHide=new Set();
-function botRender(){({etf:()=>{tabs();render();paperRender()},crypto:cryptoRender,orb:orbRender,fut:futRender,combo:comboRender,all:compareRender})[bot]()}
+function fwdRender(){const F=D.fwd,v=document.getElementById("fwdV");
+ if(!F){v.innerHTML='<p class="muted">The tracker fills in once the paper account data is available.</p>';return}
+ const dd=x=>fmtD(new Date(x+"T00:00:00")),L={pass:"✓ Pass",warn:"! Check",fail:"✕ Problem",pending:"… Waiting"};
+ document.getElementById("fwdDates").textContent=`Started ${dd(F.start)} · 3 months reached ${dd(F.ready)}`+(F.next?` · next rebalance about ${dd(F.next)}`:"");
+ v.innerHTML=`<div class="verdict ${F.verdict[0]}">${F.verdict[1]}</div>`;
+ document.getElementById("fwdC").innerHTML="<tr><th>Status</th><th>Check</th><th>Result</th><th>What it means</th></tr>"+F.checks.map(c=>
+  `<tr><td><span class="st ${c.state}">${L[c.state]}</span></td><td>${c.name}</td><td style="white-space:nowrap">${c.val}${c.p!=null?`<div class="prog"><i style="width:${(c.p*100).toFixed(0)}%"></i></div>`:""}</td><td class="note">${c.note}</td></tr>`).join("");
+ const ch=document.getElementById("fwdChart"),X=F.cmp;
+ if(!X||X.dates.length<2){ch.innerHTML='<p class="muted">Starts after the first full trading day.</p>';document.getElementById("fwdLeg").innerHTML=""}
+ else{Object.assign(NAMES,{fwdp:"Paper account",fwdb:"Backtest (v5)"});Object.assign(VAR,{fwdp:"--s1",fwdb:"--s2"});
+  document.getElementById("fwdLeg").innerHTML=["fwdp","fwdb"].map(k=>`<span class="badge"><span class="sw" style="background:${col(k)}"></span>${NAMES[k]}</span>`).join(" ");
+  chart(ch,{i0:0,dt:X.dates.map(d=>new Date(d+"T00:00:00")),v:{fwdp:X.paper,fwdb:X.bt}},{h:220,fy:v=>"$"+(v/1e3).toFixed(1)+"k",ft:usd})}
+ document.getElementById("fwdRuns").innerHTML="<tr><th>Session</th><th>Rebalance day</th><th>Orders</th><th>Result</th></tr>"+(F.runs.length?F.runs.map(r=>
+  `<tr><td>${dd(r.session)}</td><td>${r.rebalance_day==="1"?"yes":"no"}</td><td>${r.orders_sent===""?"—":r.orders_sent}${+r.orders_failed?` <span class="no">(${r.orders_failed} failed)</span>`:""}</td><td class="${r.status.startsWith("ok")?"":"no"}">${r.status}</td></tr>`).join(""):'<tr><td colspan="4" class="muted">No runs logged yet.</td></tr>')}
+function botRender(){({etf:()=>{tabs();render();paperRender();fwdRender()},crypto:cryptoRender,orb:orbRender,fut:futRender,combo:comboRender,all:compareRender})[bot]()}
 function setBot(b,push=true){bot=b;document.querySelectorAll(".botv").forEach(e=>e.classList.toggle("on",e.id==="bot-"+b));
  document.getElementById("botTabs").innerHTML=BOTS.map(([k,n])=>`<button role="tab" data-b="${k}" aria-pressed="${k===b}">${n}</button>`).join("");
  if(push)history.replaceState(null,"","#"+(b==="etf"?"":b));botRender()}

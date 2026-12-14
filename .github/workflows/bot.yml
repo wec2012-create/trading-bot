@@ -39,10 +39,10 @@ jobs:
         if: env.DAILY == 'true'
         run: |
           python fetch_free.py
-          python alpaca_trade.py --only-if-rebalance-day --execute
+          python alpaca_trade.py --only-if-rebalance-day --execute || echo "TRADE_FAILED=1" >> "$GITHUB_ENV"   # logged in etf_runs.csv either way
           python backtest.py --tranches 4
           git config user.name "trading-bot"; git config user.email "trading-bot@users.noreply.github.com"
-          git add data equity.csv && git commit -qm "daily data $(date -I)" && (git push -q || (git pull --rebase -q && git push -q)) || echo "nothing to commit"
+          git add data equity.csv etf_runs.csv && git commit -qm "daily data $(date -I)" && (git push -q || (git pull --rebase -q && git push -q)) || echo "nothing to commit"
       - name: crypto - backtest + simulated paper account (trades once per UTC day)
         if: env.CRYPTO == 'true'
         run: |
@@ -96,3 +96,6 @@ jobs:
         run: sleep 30
       - if: steps.deploy1.outcome == 'failure'
         uses: actions/deploy-pages@v4
+      - name: fail the run if the ETF trade step failed (after publishing, so the site shows it)
+        if: env.TRADE_FAILED == '1'
+        run: echo "::error::ETF trade step failed, see etf_runs.csv and the forward-test tracker" && exit 1
