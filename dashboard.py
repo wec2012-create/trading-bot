@@ -179,30 +179,30 @@ try:  # Prop-firm strategies: ten published short-term strategies (propbot/backt
 except Exception as ex:
     print("prop strategies skipped:", ex)
 if os.path.exists("prop_paper.json"): D["propp"] = json.load(open("prop_paper.json"))  # simulated prop-challenge accounts
-POP_ADDED = "2026-12-14"  # the three popular strategies were added to the site on this date (forward record starts here)
-try:  # Popular strategies from the internet: backtests (popular/backtest.py) vs. SPY and the ETF bot
-    Pq = pd.read_csv("popular_equity.csv", index_col=0, parse_dates=True)
-    pk = ["gem", "rsi2", "hfea"]; tbr = Pq["tbill"].pct_change().fillna(0)
+LIB_ADDED = {"gem": "2026-12-14", "rsi2": "2026-12-14", "hfea": "2026-12-14"}  # others: added 2026-12-15 (forward record starts there)
+try:  # Strategy library: 13 published strategies, each on its own page (library/backtest.py)
+    Lq = pd.read_csv("library_equity.csv", index_col=0, parse_dates=True); tbr = Lq["tbill"].pct_change().fillna(0)
+    LN = json.load(open("library_now.json")) if os.path.exists("library_now.json") else {"now": {}, "tpy": {}}
     def _st(x):
         r = x.pct_change().dropna(); ex = r - tbr.reindex(r.index).fillna(0); eq = (1 + r).cumprod()
-        return {"cagr": round(float((1 + r).prod() ** (252 / len(r)) - 1), 4), "sh": round(float(ex.mean() / r.std() * 252 ** .5), 2),
+        return {"cagr": round(float((1 + r).prod() ** (252 / len(r)) - 1), 4), "sh": round(float(ex.mean() / r.std() * 252 ** .5), 2) if r.std() else 0.0,
                 "dd": round(float((eq / eq.cummax() - 1).min()), 4), "vol": round(float(r.std() * 252 ** .5), 4)}
-    own = {k: {**_st(Pq[k].dropna()), "from": f"{Pq[k].first_valid_index():%Y-%m}"} for k in pk + ["SPY"]}
-    J = pd.concat([Pq[pk + ["SPY"]], E["v5"].rename("pop_etf")], axis=1).ffill().dropna()
-    J = J.loc[J.index <= Pq.index[-1]]
-    end = J.index[-1]
-    wins = [{"name": f"Since {J.index[0]:%Y}", "s": {k: _st(J[k]) for k in J}}] + \
-           [{"name": f"{y} year" + "s" * (y > 1), "s": {k: _st(J[k].loc[end - pd.DateOffset(years=y):]) for k in J}} for y in (10, 5, 3, 1)]
-    Wk = J.resample("W-FRI").last(); Wk.iloc[-1] = J.iloc[-1]; Wk = Wk / Wk.iloc[0] * 100_000
-    S0 = pd.Timestamp(POP_ADDED); fw = Pq.loc[Pq.index >= S0 - pd.Timedelta(days=4)]
-    fwd = {k: (round(float(fw[k].iloc[-1] / fw[k][fw.index < S0].iloc[-1] - 1), 4) if (fw.index >= S0).any() and (fw.index < S0).any() else None) for k in pk + ["SPY"]}
-    R_ = J.pct_change().dropna(); ck = pk + ["pop_etf", "SPY"]
-    D["pop"] = {"dates": [f"{d:%Y-%m-%d}" for d in Wk.index], "series": {k: [round(float(v), 2) for v in Wk[k]] for k in Wk},
-                "windows": wins, "own": own, "added": POP_ADDED, "fwd": fwd, "asof": f"{Pq.index[-1]:%Y-%m-%d}",
-                "now": json.load(open("popular_now.json")) if os.path.exists("popular_now.json") else None,
-                "corr": {"keys": ck, "m": [[round(float(R_[a].corr(R_[b])), 2) for b in ck] for a in ck]}}
+    lib = {}
+    for k in [c for c in Lq if c not in ("SPY", "tbill")]:
+        x = Lq[k].dropna(); J = pd.DataFrame({"s": x, "SPY": Lq["SPY"].reindex(x.index)}).ffill().dropna(); end = J.index[-1]
+        wins = [{"name": f"Since {J.index[0]:%Y}", "s": {c: _st(J[c]) for c in J}}] + \
+               [{"name": f"{y} year" + "s" * (y > 1), "s": {c: _st(J[c].loc[end - pd.DateOffset(years=y):]) for c in J}}
+                for y in (10, 5, 3, 1) if J.index[0] <= end - pd.DateOffset(years=y)]
+        Wk = J.resample("W-FRI").last(); Wk.iloc[-1] = J.iloc[-1]; Wk = Wk / Wk.iloc[0] * 100_000
+        dd = (J["s"] / J["s"].cummax() - 1).resample("W-FRI").min()
+        a0 = pd.Timestamp(LIB_ADDED.get(k, "2026-12-15")); pre = x[x.index < a0]; post = x[x.index >= a0]
+        lib[k] = {"dates": [f"{d:%Y-%m-%d}" for d in Wk.index], "s": [round(float(v), 2) for v in Wk["s"]], "spy": [round(float(v), 2) for v in Wk["SPY"]],
+                  "dd": [round(float(v), 4) for v in dd.reindex(Wk.index).fillna(0)], "windows": wins, "now": LN["now"].get(k), "tpy": LN["tpy"].get(k),
+                  "added": f"{a0:%Y-%m-%d}", "fwd": round(float(post.iloc[-1] / pre.iloc[-1] - 1), 4) if len(pre) and len(post) else None,
+                  "asof": f"{x.index[-1]:%Y-%m-%d}"}
+    D["lib"] = lib
 except Exception as ex:
-    print("popular strategies skipped:", ex)
+    print("strategy library skipped:", ex)
 FWD_DAYS, FWD_REBAL = 91, 12  # recommended minimum forward test: 3 months, about 12 rebalance days
 try:  # ETF bot forward-test tracker: is the paper account doing what the backtest says it should?
     P = D.get("paper") or (json.load(open("site/paper.json")) if os.path.exists("site/paper.json") else None)

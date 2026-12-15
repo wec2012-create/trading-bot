@@ -154,13 +154,10 @@ dividends reinvested; no taxes or leverage. A backtest is hypothetical: past res
 <li>Every Friday it moves money between slices so each is back to 25%, paying 0.05% on the amount moved. Selling a bit of what did well and adding to what lagged is what keeps the mix balanced.</li>
 <li>Why combine: the bots mostly don't move together (see Compare all), so their ups and downs partly cancel. In the backtest that gave a higher Sharpe and a smaller worst drop than any single bot.</li>
 <li><b>Caution:</b> the backtest leans on crypto's 2016–2020 boom, which probably won't repeat. And doing this with real money would need about $1M+, because the futures bot alone needs that much to hold whole contracts. Here it's simulated.</li></ul></section>
-</div><div class="botv" id="bot-pop">
-<h2 style="margin:28px 0 0;font-size:20px">Popular strategies from the internet</h2>
-<p class="sub">Three well-known strategies people recommend online, backtested on Yahoo Finance data exactly as their authors published them, with no tuning. Dividends are reinvested and every trade pays 0.05%. These are backtests only (no paper account); their real-time record starts the day they were added.</p>
-<section class="card"><div class="row"><h2>Growth of $100,000 (backtest)</h2><small id="popRange"></small></div><div class="legend" id="popLeg"></div><div class="chart" id="popChart"></div></section>
-<section class="card"><div class="row"><h2>Comparison</h2><div class="seg" id="popWin"></div></div><p class="sub" style="margin-bottom:8px">Same dates for all. Sharpe = return above T-bills per unit of risk. Green CAGR = 10%/yr or more.</p><div class="scroll"><table id="popTab"></table></div></section>
-<div id="popCards"></div>
-<section class="card"><h2>How closely they move together</h2><p class="sub" style="margin-bottom:8px">Correlation of daily returns since 2008: 1 = move together, 0 = unrelated.</p><div class="scroll"><table id="popCorr"></table></div></section>
+</div><div class="botv" id="bot-lib">
+<h2 style="margin:28px 0 0;font-size:20px">Strategy library</h2>
+<p class="sub">Well-known strategies from books, papers and forums, each on its own page. Every one is backtested exactly as its source describes (no tuning) on free data, with dividends reinvested and trading costs included. Backtests only, no paper accounts; each page also tracks how the strategy has done since it was added to this site.</p>
+<div id="libNav"></div><div id="libPage"></div>
 </div><div class="botv" id="bot-prop">
 <h2 style="margin:28px 0 0;font-size:20px">Prop-firm strategies: ten popular ones, tested</h2>
 <p class="sub">Ten well-known short-term strategies with published rules, backtested exactly as published (no tuning) with realistic costs, and run through simulated prop-firm challenges. Two groups: <b>intraday</b> (always flat by the close, so allowed at Topstep, Apex and every futures prop firm) and <b>swing</b> (holds overnight like RSI(2), so only at firms that allow it, such as FTMO).</p>
@@ -365,7 +362,7 @@ function futRender(){const F=D.fut,fk=document.getElementById("fK");if(!F){fk.in
   `<tr><td>${p.market} <span class="muted">${p.symbol}</span></td><td class="${p.qty>0?"ok":"no"}">${p.qty>0?"+":""}${p.qty}</td><td>${usd(Math.abs(p.notional))}</td><td>${pct(p.weight)}</td><td>${pct(p.target)}</td></tr>`).join(""):'<tr><td colspan="5" class="muted">No positions yet: the first trades happen after the next session.</td></tr>');
  document.getElementById("fOrd").innerHTML="<tr><th>Day</th><th>Trade</th><th>Market</th><th>Price</th></tr>"+(P.trades.length?P.trades.slice(0,25).map(t=>
   `<tr><td>${t.day}</td><td>${t.side.toUpperCase()} ${t.qty} ${t.symbol}</td><td>${t.market}</td><td>${t.price.toLocaleString(undefined,{maximumSignificantDigits:6})}</td></tr>`).join(""):'<tr><td colspan="4" class="muted">No trades yet.</td></tr>')}
-const BOTS=[["etf","ETF bot (v5)"],["crypto","Crypto bot"],["orb","Nasdaq opening-range"],["fut","Futures bot"],["combo","Combined (all four)"],["pop","Popular strategies"],["prop","Prop-firm strategies"],["propp","Prop bots (paper)"],["all","Compare all"]];let bot="etf",cmpWin=0,cmpHide=new Set();
+const BOTS=[["etf","ETF bot (v5)"],["crypto","Crypto bot"],["orb","Nasdaq opening-range"],["fut","Futures bot"],["combo","Combined (all four)"],["lib","Strategy library"],["prop","Prop-firm strategies"],["propp","Prop bots (paper)"],["all","Compare all"]];let bot="etf",cmpWin=0,cmpHide=new Set();
 function fwdRender(){const F=D.fwd,v=document.getElementById("fwdV");
  if(!F){v.innerHTML='<p class="muted">The tracker fills in once the paper account data is available.</p>';return}
  const dd=x=>fmtD(new Date(x+"T00:00:00")),L={pass:"✓ Pass",warn:"! Check",fail:"✕ Problem",pending:"… Waiting"};
@@ -380,41 +377,87 @@ function fwdRender(){const F=D.fwd,v=document.getElementById("fwdV");
   chart(ch,{i0:0,dt:X.dates.map(d=>new Date(d+"T00:00:00")),v:{fwdp:X.paper,fwdb:X.bt}},{h:220,fy:v=>"$"+(v/1e3).toFixed(1)+"k",ft:usd})}
  document.getElementById("fwdRuns").innerHTML="<tr><th>Session</th><th>Rebalance day</th><th>Orders</th><th>Result</th></tr>"+(F.runs.length?F.runs.map(r=>
   `<tr><td>${dd(r.session)}</td><td>${r.rebalance_day==="1"?"yes":"no"}</td><td>${r.orders_sent===""?"—":r.orders_sent}${+r.orders_failed?` <span class="no">(${r.orders_failed} failed)</span>`:""}</td><td class="${r.status.startsWith("ok")?"":"no"}">${r.status}</td></tr>`).join(""):'<tr><td colspan="4" class="muted">No runs logged yet.</td></tr>')}
-const POP={gem:{name:"Dual Momentum (GEM)",who:"Gary Antonacci, <i>Dual Momentum Investing</i> (2014). One of the most-followed tactical strategies on Reddit and the Bogleheads forum.",
- rules:["At each month-end, compare 12-month returns.","If US stocks (SPY) beat T-bills, hold whichever of US stocks or international stocks (EFA) did better.","Otherwise hold US bonds (AGG).","One fund at a time; it switches about twice a year. (Antonacci uses ACWX for international; EFA is the same idea with a longer history.)"],
- src:[["Advisor Perspectives: GEM, a craftsman's perspective","https://files.advisorperspectives.com/articles/2019/05/06/global-equity-momentum-a-craftsmans-perspective"],["Quantopian forum: GEM rules","https://quantopian-archive.netlify.app/forum/threads/dual-momentum-investing-strategy-according-to-dr-gary-antonacci"]],
- take:"Its famous 17%/yr figure comes from 1974–2013. Since 2004 it has trailed simply holding SPY, because sharp V-shaped markets (2018, 2020, 2022) whipsaw a 12-month signal. It protected well in 2008."},
- rsi2:{name:"Connors RSI(2)",who:"Larry Connors, <i>Short Term Trading Strategies That Work</i> (2008). The classic buy-the-dip setup, coded on TradingView and taught on StockCharts.",
- rules:["Only buy SPY when it closes above its 200-day average (uptrend).","Buy at the close when the 2-day RSI is below 10 (a sharp short-term dip).","Sell at the close when SPY closes above its 5-day average.","In T-bills the rest of the time: about 16 trades a year, invested only about 11% of the time."],
- src:[["StockCharts ChartSchool: RSI(2)","https://chartschool.stockcharts.com/table-of-contents/trading-strategies-and-models/trading-strategies/rsi-2"],["Backtest Substack: the 2-period RSI","https://backtest.substack.com/p/the-2-period-rsi-a-simple-system"]],
- take:"The smoothest of the three, with a small worst drop and a good recent record, but a low return because it sits in cash almost 90% of the time. It needs orders placed right at the close."},
- hfea:{name:"Hedgefundie's Excellent Adventure (HFEA)",who:"A 2019 Bogleheads forum thread that became one of the most-discussed leveraged strategies online (r/LETFs, r/HFEA).",
- rules:["55% UPRO (3× S&P 500) and 45% TMF (3× long-term Treasuries): 165% stocks + 135% bonds in effect.","Rebalance back to 55/45 every quarter.","Before the real funds existed (2009) they are simulated from SPY and TLT at 3× daily, minus fees and borrowing cost. The simulation matches the real funds within 0.1%/yr since 2009."],
- src:[["Optimized Portfolio: HFEA explained","https://www.optimizedportfolio.com/hedgefundie-adventure/"],["HFEA summary","https://hfea.neocities.org"]],
- take:"The highest long-run return, but it lost about 70% in 2022, when stocks and bonds fell together, and is still below its old high. It only works if bonds rise when stocks fall."}};
-let popWin=0,popHide=new Set();
-function popRender(){const C=D.pop,tab=document.getElementById("popTab");if(!C){tab.innerHTML='<tr><td class="muted">Data not available.</td></tr>';return}
- Object.assign(NAMES,{gem:POP.gem.name,rsi2:POP.rsi2.name,hfea:POP.hfea.name,pop_etf:"ETF bot (v5)",SPY:"SPY buy & hold"});Object.assign(VAR,{gem:"--s4",rsi2:"--s2",hfea:"--s6",pop_etf:"--s1",SPY:"--s3"});
- const K=["gem","rsi2","hfea","pop_etf","SPY"],dd=x=>fmtD(new Date(x+"T00:00:00"));
- document.getElementById("popRange").textContent=`${dd(C.dates[0])} – ${dd(C.asof)} · log scale · weekly points · click a name to hide it`;
- const lg=document.getElementById("popLeg");lg.innerHTML=K.map(k=>`<button data-k="${k}" aria-pressed="${!popHide.has(k)}"><span class="sw" style="background:${col(k)}"></span>${NAMES[k]}</button>`).join("");
- lg.onclick=e=>{const t=e.target.closest("button");if(!t)return;const k=t.dataset.k;popHide.has(k)?popHide.delete(k):popHide.add(k);if(popHide.size===K.length)popHide.delete(k);popRender()};
- const v={};K.filter(k=>!popHide.has(k)).forEach(k=>v[k]=C.series[k]);
- chart(document.getElementById("popChart"),{i0:0,dt:C.dates.map(d=>new Date(d+"T00:00:00")),v},{log:true,h:340,fy:v=>v>=1e6?"$"+(v/1e6).toFixed(1)+"M":"$"+Math.round(v/1e3)+"k",ft:usd});
- const wb=document.getElementById("popWin");wb.innerHTML=C.windows.map((w,i)=>`<button data-i="${i}" aria-pressed="${i===popWin}">${w.name}</button>`).join("");
- wb.onclick=e=>{const t=e.target.closest("button");if(t){popWin=+t.dataset.i;popRender()}};
- const W=C.windows[popWin].s,best=f=>K.reduce((a,k)=>W[k][f]>W[a][f]?k:a,K[0]),bs=best("sh"),bc=best("cagr");
- tab.innerHTML="<tr><th>Strategy</th><th>CAGR</th><th>Sharpe</th><th>Worst drop</th><th>Volatility</th><th>Since added ("+dd(C.added)+")</th></tr>"+K.map(k=>{const x=W[k],f=C.fwd[k];
-  return`<tr><td><span class="sw" style="background:${col(k)}"></span> ${NAMES[k]}</td><td class="${x.cagr>=.1?"ok":""}">${pct(x.cagr)}${k===bc?" ★":""}</td><td>${x.sh.toFixed(2)}${k===bs?" ★":""}</td><td>${pct(x.dd)}</td><td>${pct(x.vol)}</td><td>${k==="pop_etf"?'<span class="muted">see ETF tab</span>':f==null?'<span class="muted">starts next close</span>':`<span class="${f>=0?"ok":"no"}">${pct(f,2)}</span>`}</td></tr>`}).join("");
- const N=C.now||{},nowTxt={gem:N.gem?"Holding "+N.gem.join(", ")+({EFA:" (international stocks)",SPY:" (US stocks)",AGG:" (bonds)"}[N.gem[0]]||""):"—",
-  rsi2:N.rsi2?(N.rsi2==="cash"?"In cash (T-bills), waiting for a dip":"Holding SPY"):"—",hfea:N.hfea?`UPRO ${pct(N.hfea.UPRO)} / TMF ${pct(N.hfea.TMF)} (back to 55/45 at quarter-end)`:"—"};
- document.getElementById("popCards").innerHTML=["gem","rsi2","hfea"].map(k=>{const p=POP[k],o=C.own[k];
-  return`<section class="card"><div class="row"><h2><span class="sw" style="background:${col(k)};width:18px;height:4px;vertical-align:middle"></span> ${p.name}</h2><small>Now: ${nowTxt[k]}</small></div>
-  <p class="sub">${p.who}</p><ul class="rules">${p.rules.map(r=>`<li>${r}</li>`).join("")}</ul>
-  <div class="kpis">${[["Full backtest",`since ${o.from}`],["Return",pct(o.cagr)+"/yr"],["Sharpe",o.sh.toFixed(2)],["Worst drop",pct(o.dd)]].map(([l,v])=>`<div class="kpi"><div class="l">${l}</div><div class="v" style="font-size:22px">${v}</div></div>`).join("")}</div>
-  <div class="vwhy"><b>Verdict:</b> ${p.take}</div><p style="margin:10px 0 0;font-size:13px" class="muted">Sources: ${p.src.map(([t,u])=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join(" · ")}</p></section>`}).join("");
- const cr=C.corr;document.getElementById("popCorr").innerHTML="<tr><th></th>"+cr.keys.map(k=>`<th>${NAMES[k]}</th>`).join("")+"</tr>"+cr.keys.map((a,i)=>
-  `<tr><td>${NAMES[a]}</td>`+cr.m[i].map((x,j)=>i===j?"<td class='muted'>—</td>":hc(x,1).replace(/>[^<]*<\/td>$/,">"+x.toFixed(2)+"</td>")).join("")+"</tr>").join("")}
+const LIB={
+ gem:{g:"pop",cat:"Momentum",name:"Dual Momentum (GEM)",who:"Gary Antonacci, <i>Dual Momentum Investing</i> (2014). One of the most-followed tactical strategies on Reddit and the Bogleheads forum.",
+  rules:["At each month-end, compare 12-month returns.","If US stocks (SPY) beat T-bills, hold whichever of US stocks or international stocks (EFA) did better.","Otherwise hold US bonds (AGG). One fund at a time; it switches about twice a year."],
+  src:[["Advisor Perspectives","https://files.advisorperspectives.com/articles/2019/05/06/global-equity-momentum-a-craftsmans-perspective"],["Quantopian forum: GEM rules","https://quantopian-archive.netlify.app/forum/threads/dual-momentum-investing-strategy-according-to-dr-gary-antonacci"]],
+  take:"Its famous 17%/yr comes from 1974–2013. Since 2004 it has trailed simply holding SPY, because sharp V-shaped markets (2018, 2020, 2022) whipsaw a 12-month signal."},
+ rsi2:{g:"pop",cat:"Short-term mean reversion",name:"Connors RSI(2)",who:"Larry Connors, <i>Short Term Trading Strategies That Work</i> (2008).",
+  rules:["Only buy SPY when it closes above its 200-day average.","Buy at the close when the 2-day RSI is below 10.","Sell at the close when SPY closes above its 5-day average. T-bills the rest of the time."],
+  src:[["StockCharts ChartSchool","https://chartschool.stockcharts.com/table-of-contents/trading-strategies-and-models/trading-strategies/rsi-2"],["Backtest Substack","https://backtest.substack.com/p/the-2-period-rsi-a-simple-system"]],
+  take:"Smooth, with a small worst drop and a good recent record, but a low return because it sits in cash almost 90% of the time. It's also paper traded on the Prop bots tab."},
+ hfea:{g:"pop",cat:"Leveraged",name:"Hedgefundie's Excellent Adventure",who:"A 2019 Bogleheads forum thread that became one of the most-discussed leveraged strategies online.",
+  rules:["55% UPRO (3× S&P 500) and 45% TMF (3× long-term Treasuries).","Rebalance back to 55/45 every quarter.","Before 2009 the funds are simulated from SPY and TLT; the simulation matches the real funds within 0.1%/yr."],
+  src:[["Optimized Portfolio","https://www.optimizedportfolio.com/hedgefundie-adventure/"],["HFEA summary","https://hfea.neocities.org"]],
+  take:"The highest long-run return here, but it lost about 70% in 2022, when stocks and bonds fell together. It only works if bonds rise when stocks fall."},
+ lrr:{g:"new",cat:"Trend + leverage",name:"Leverage for the Long Run",who:"Michael Gayed & Charlie Bilello (2016), winner of the NAAIM Wagner Award. Uses leverage only while the market is trending up.",
+  rules:["If the S&P 500 closes above its 200-day average, hold it at 2× (like the SSO ETF).","If it closes below, move to T-bills.","Checked daily; about 5 switches a year."],
+  src:[["CXO Advisory summary","https://www.cxoadvisory.com/volatility-effects/leveraging-the-u-s-stock-market-based-on-sma-rules/"],["QuantConnect version","https://www.quantconnect.com/learning/articles/investment-strategy-library/leveraged-etfs-with-systematic-risk-management"]],
+  take:"Beat SPY since 1993 by sitting out most of the 2000–02 and 2008 bear markets. In fast V-shaped crashes (2020) it sells late and buys back higher, and it still had a −52% drop."},
+ permanent:{g:"new",cat:"Lazy portfolio",name:"Permanent Portfolio",who:"Harry Browne (1980s): one slice for each economic season: prosperity, deflation, recession and inflation.",
+  rules:["25% stocks (SPY), 25% long-term Treasuries (TLT), 25% gold (GLD), 25% T-bills.","Rebalance back to 25% each once a year.","No forecasting, no timing."],
+  src:[["AAII article","https://www.aaii.com/journal/article/the-permanent-portfolio-using-allocation-to-build-and-protect-wealth"],["Monevator","https://monevator.com/the-permanent-portfolio/"]],
+  take:"The steadiest strategy in the library, with the best Sharpe and a small worst drop, but you give up a lot of return versus stocks."},
+ allweather:{g:"new",cat:"Lazy portfolio",name:"All Weather",who:"Ray Dalio's simplified version for individuals, published in Tony Robbins' <i>Money: Master the Game</i> (2014).",
+  rules:["30% US stocks (VTI), 40% long-term Treasuries (TLT), 15% intermediate Treasuries (IEF), 7.5% gold (GLD), 7.5% commodities (DBC).","Rebalance once a year."],
+  src:[["Monevator","https://monevator.com/asset-allocation-for-all-weathers"],["State Street","https://www.ssga.com/us/en/institutional/insights/the-all-weather-portfolio-built-for-any-forecast"]],
+  take:"Built to survive any economy, but its 55% in bonds was hit hard when rates rose in 2022. It has earned less than T-bills over the last 5 years (1.7%/yr)."},
+ halloween:{g:"new",cat:"Calendar",name:"Sell in May (Halloween)",who:"Bouman & Jacobsen, <i>American Economic Review</i> (2002): November–April returns beat May–October in 36 of 37 countries.",
+  rules:["Hold SPY from November through April.","Hold T-bills from May through October.","Two trades a year, at the month-end close."],
+  src:[["AER paper","https://ideas.repec.org/a/aea/aecrev/v92y2002i5p1618-1635.html"]],
+  take:"Winter really has been better than summer, but sitting out half of every year cost more than it saved: a lower return than SPY and a slightly lower Sharpe."},
+ shortvol:{g:"new",cat:"Volatility selling",name:"Short volatility (VIX-curve filter)",who:"A popular way to collect the volatility risk premium, shared widely on TradingView and QuantConnect.",
+  rules:["Hold SVXY (short VIX futures) while the VIX is below the 3-month VIX (calm markets, futures curve in contango).","Move to T-bills when the VIX rises above it (stress).","Checked daily at the close."],
+  src:[["QuantConnect: VIX term structure","https://www.quantconnect.com/research/15261/exploiting-term-structure-of-vix-futures/p1"],["VIX term structure indicator","https://www.tradingview.com/script/KL9K6oFJ-VIX-Term-Structure/"]],
+  take:"The highest return in the library since 2011. The filter got out before the February 2018 crash that wiped out the unfiltered trade. But it swings about three times as much as SPY, which had a better Sharpe over the same years; it still had a −50% worst drop, and small rule changes swing the results a lot. Treat it as high risk."},
+ putwrite:{g:"new",cat:"Options income",name:"Put-writing (Cboe PutWrite index)",who:"Cboe's S&P 500 PutWrite index (PUT): the classic options-income strategy behind funds like PUTW.",
+  rules:["Each month, sell at-the-money S&P 500 puts that expire in a month.","Keep enough cash in T-bills to cover them (no leverage).","Earns the premium; loses when stocks fall more than it."],
+  src:[["Cboe methodology","https://cdn.cboe.com/resources/indices/governance/Cboe_SP_500_PutWrite_Indices_Methodology.pdf"],["Cboe research","https://www.cboe.com/insights/posts/white-paper-shows-volatility-risk-premium-facilitated-higher-risk-adjusted-returns-for-put-index"]],
+  take:"Less volatile than stocks, but it lags in strong bull markets and still falls hard in crashes. Since 1996 it has earned less than SPY. This test uses the index minus 0.5%/yr."},
+ pairs:{g:"new",cat:"Market-neutral",name:"Pairs trading: Coke vs Pepsi",who:"The method of Gatev, Goetzmann & Rouwenhorst, <i>Review of Financial Studies</i> (2006), applied to the textbook pair KO/PEP.",
+  rules:["Track the gap between Coca-Cola and Pepsi prices against its own one-year average.","When the gap is 2 standard deviations wide, buy the cheap one and short the rich one ($1 each per $1 of capital).","Close when the gap closes. Cash earns T-bill interest."],
+  src:[["NBER paper","https://nber.org/papers/w7032"],["Alpha Architect","https://alphaarchitect.com/pairs-trading-kicks-butt/"]],
+  take:"The two stocks do drift back together, but too slowly and too rarely to pay. Most of its return is T-bill interest, and it has lost money over the last 5 years."},
+ yieldcurve:{g:"new",cat:"Macro signal",name:"Yield-curve recession signal",who:"The 10-year minus 3-month Treasury spread (Estrella & Mishkin; the New York Fed's recession model) has inverted before every US recession since 1955.",
+  rules:["Hold SPY while the 10-year Treasury yield is above the 3-month yield.","Move to T-bills while the curve is inverted.","Back into stocks when it turns positive again."],
+  src:[["SF Fed letter","https://www.frbsf.org/research-and-insights/publications/economic-letter/2022/05/current-recession-risk-according-to-yield-curve"],["St. Louis Fed","https://www.stlouisfed.org/on-the-economy/2023/sep/what-probability-recession-message-yield-spreads"]],
+  take:"A good recession signal, but a poor stock-timing one. It inverts 6–24 months early, so it missed big rallies (2006–07, 2023–24) and was already back in stocks before the 2008 crash."},
+ smallvalue:{g:"new",cat:"Factor investing",name:"Small-cap value (Fama-French)",who:"Eugene Fama & Kenneth French (1992–93): small and cheap stocks have historically beaten the market. Data from Ken French's library.",
+  rules:["Hold the Fama-French small-value portfolio: small companies with the highest book-to-market (the cheapest).","Rebalanced yearly by the data library; minus a 0.25%/yr ETF-like fee here.","Investable today through small-value ETFs (e.g. VBR, AVUV)."],
+  src:[["Ken French data library","https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html"],["Chicago Booth: the shrinking value premium","https://www.chicagobooth.edu/review/value-stock-premium-shrinking"]],
+  take:"Beat SPY since 1993, but with a −67% worst drop and long dry spells, and the value premium has shrunk. Its data comes monthly with a 1–2 month lag."},
+ overnight:{g:"new",cat:"Time of day",name:"The overnight effect",who:"Documented by Bespoke, the New York Times (2018) and academics: almost all of SPY's gains since 1993 came overnight, not during the trading day.",
+  rules:["Buy SPY at every close (market-on-close order).","Sell at the next morning's open (market-on-open order).","Out of the market during the trading day. Costs: 1 bp per trade."],
+  src:[["CXO Advisory","https://www.cxoadvisory.com/calendar-effects/buy-at-the-close-and-sell-at-the-open"],["Alpha Architect: costs wipe it out","https://alphaarchitect.com/2020/06/16/trading-costs-wipe-out-the-overnight-return-anomaly/"]],
+  take:"The effect is real, but trading in and out twice a day costs too much: even at just 1 bp per trade it earns less than half of SPY's return, and less than T-bills over the last 5 years."}};
+let libSel="gem",libWin=0;
+function libRender(){const C=D.lib,nav=document.getElementById("libNav"),pg=document.getElementById("libPage");if(!C){pg.innerHTML='<p class="muted">Library data not available.</p>';return}
+ const K=Object.keys(LIB).filter(k=>C[k]);if(!C[libSel])libSel=K[0];
+ const chip=k=>`<button data-k="${k}" aria-pressed="${k===libSel}">${LIB[k].name}</button>`;
+ nav.innerHTML=[["pop","Popular"],["new","New: ten different kinds"]].map(([g,t])=>`<div style="margin-top:14px"><small class="muted">${t}</small><nav class="tabs" style="margin-top:6px">${K.filter(k=>LIB[k].g===g).map(chip).join("")}</nav></div>`).join("");
+ nav.onclick=e=>{const t=e.target.closest("button");if(t){libSel=t.dataset.k;libWin=0;libRender()}};
+ const L=LIB[libSel],x=C[libSel],w0=x.windows[0].s,dd=v=>fmtD(new Date(v+"T00:00:00"));if(libWin>=x.windows.length)libWin=0;
+ NAMES.lib_s=L.name;VAR.lib_s="--s1";NAMES.lib_spy="SPY buy & hold";VAR.lib_spy="--s3";NAMES.lib_dd="Drop from peak";VAR.lib_dd="--s2";
+ const W=x.windows[libWin].s;
+ pg.innerHTML=`<section class="card"><div class="row"><h2 style="font-size:20px">${L.name}</h2><span class="badge">${L.cat}</span></div>
+  <p class="sub" style="margin-top:4px">${L.who}</p>
+  <div class="kpis"><div class="kpi"><div class="l">Return/yr since ${x.dates[0].slice(0,4)}</div><div class="v ${w0.s.cagr>=w0.SPY.cagr?"ok":""}">${pct(w0.s.cagr)}</div><div class="n">SPY ${pct(w0.SPY.cagr)}</div></div>
+   <div class="kpi"><div class="l">Sharpe</div><div class="v">${w0.s.sh.toFixed(2)}</div><div class="n">SPY ${w0.SPY.sh.toFixed(2)}</div></div>
+   <div class="kpi"><div class="l">Worst drop</div><div class="v">${pct(w0.s.dd)}</div><div class="n">SPY ${pct(w0.SPY.dd)}</div></div>
+   <div class="kpi"><div class="l">Trades per year</div><div class="v">${x.tpy==null?"—":x.tpy>=100?Math.round(x.tpy):x.tpy}</div><div class="n">Now: ${x.now||"—"}</div></div>
+   <div class="kpi"><div class="l">Since added (${dd(x.added)})</div><div class="v">${x.fwd==null?'<span class="muted" style="font-size:18px">starts next close</span>':`<span class="${x.fwd>=0?"ok":"no"}">${pct(x.fwd,2)}</span>`}</div><div class="n">real time, not backtest</div></div></div></section>
+ <section class="card"><h2>Rules</h2><ul class="rules">${L.rules.map(r=>`<li>${r}</li>`).join("")}</ul><div class="vwhy" style="margin-top:12px"><b>Verdict:</b> ${L.take}</div>
+  <p style="margin:10px 0 0;font-size:13px" class="muted">Sources: ${L.src.map(([t,u])=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join(" · ")}</p></section>
+ <section class="card"><div class="row"><h2>Growth of $100,000 vs. SPY</h2><small>${dd(x.dates[0])} – ${dd(x.asof)} · log scale · weekly points</small></div>
+  <div class="legend"><span class="badge"><span class="sw" style="background:${col("lib_s")}"></span>${L.name}</span> <span class="badge"><span class="sw" style="background:${col("lib_spy")}"></span>SPY buy & hold</span></div><div class="chart" id="libChart"></div>
+  <h2 style="font-size:15px;margin-top:14px">Drop from its previous high</h2><div class="chart" id="libDD"></div></section>
+ <section class="card"><div class="row"><h2>By period</h2><div class="seg" id="libWin">${x.windows.map((w,i)=>`<button data-i="${i}" aria-pressed="${i===libWin}">${w.name}</button>`).join("")}</div></div>
+  <p class="sub" style="margin-bottom:8px">Sharpe = return above T-bills per unit of risk.</p><div class="scroll"><table><tr><th></th><th>Return/yr</th><th>Sharpe</th><th>Worst drop</th><th>Volatility</th></tr>
+  ${[["s",L.name],["SPY","SPY buy & hold"]].map(([k,n])=>`<tr><td>${n}</td><td class="${W[k].cagr>=0?"":"no"}">${pct(W[k].cagr)}</td><td>${W[k].sh.toFixed(2)}</td><td>${pct(W[k].dd)}</td><td>${pct(W[k].vol)}</td></tr>`).join("")}</table></div></section>`;
+ document.getElementById("libWin").onclick=e=>{const t=e.target.closest("button");if(t){libWin=+t.dataset.i;libRender()}};
+ const dt=x.dates.map(d=>new Date(d+"T00:00:00"));
+ chart(document.getElementById("libChart"),{i0:0,dt,v:{lib_s:x.s,lib_spy:x.spy}},{log:true,h:320,fy:v=>v>=1e6?"$"+(v/1e6).toFixed(1)+"M":"$"+Math.round(v/1e3)+"k",ft:usd});
+ chart(document.getElementById("libDD"),{i0:0,dt,v:{lib_dd:x.dd}},{h:160,fy:v=>Math.round(v*100)+"%",ft:v=>pct(v),zero:true})}
 const PROPS={
  noise:{name:"Noise-area momentum (SPY)",who:"Zarattini, Aziz & Barbon, <i>Beat the Market</i> (2024). Claimed Sharpe 1.33; won a 2025 Quantpedia award.",
   rules:["Each day, draw a band around the open: the average move up to that time of day over the last 14 days (widened for an overnight gap).","Every half hour from 10:00: buy if SPY is above the band, short if below.","Exit when price crosses back through the band or VWAP, whichever is closer; always flat at the close."],
@@ -508,7 +551,7 @@ function proppRender(){const P=D.propp,el=document.getElementById("ppSecs");if(!
   if(a.hist.dates.length<2){ch.innerHTML='<p class="muted">The chart starts after the first trading day.</p>';return}
   NAMES["pp_"+k]=PPB[k].n;VAR["pp_"+k]=PPB[k].c;NAMES.pp_tgt="Pass line ($110k)";VAR.pp_tgt="--good";NAMES.pp_fl="Fail line ($90k)";VAR.pp_fl="--bad";
   const n=a.hist.dates.length;chart(ch,{i0:0,dt:a.hist.dates.map(d=>new Date(d+"T00:00:00")),v:{["pp_"+k]:a.hist.equity,pp_tgt:Array(n).fill(110000),pp_fl:Array(n).fill(90000)}},{h:220,fy:v=>"$"+Math.round(v/1e3)+"k",ft:usd})})}
-function botRender(){({etf:()=>{tabs();render();paperRender();fwdRender()},crypto:cryptoRender,orb:orbRender,fut:futRender,combo:comboRender,pop:popRender,prop:propRender,propp:proppRender,all:compareRender})[bot]()}
+function botRender(){({etf:()=>{tabs();render();paperRender();fwdRender()},crypto:cryptoRender,orb:orbRender,fut:futRender,combo:comboRender,lib:libRender,prop:propRender,propp:proppRender,all:compareRender})[bot]()}
 function setBot(b,push=true){bot=b;document.querySelectorAll(".botv").forEach(e=>e.classList.toggle("on",e.id==="bot-"+b));
  document.getElementById("botTabs").innerHTML=BOTS.map(([k,n])=>`<button role="tab" data-b="${k}" aria-pressed="${k===b}">${n}</button>`).join("");
  if(push)history.replaceState(null,"","#"+(b==="etf"?"":b));botRender()}
