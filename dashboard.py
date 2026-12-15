@@ -181,6 +181,7 @@ except Exception as ex:
 if os.path.exists("library_paper.json"): D["libp"] = json.load(open("library_paper.json"))  # simulated accounts for the library strategies
 if os.path.exists("improved/site.json"):  # improved bots: test results + the two simulated accounts
     D["imp"] = json.load(open("improved/site.json"))
+    if os.path.exists("improved/fast_detail.json"): D["imp"]["detail"] = json.load(open("improved/fast_detail.json"))
     for k, f in (("pfast", "fast_improved_paper.json"), ("pfut", "futbot_improved_paper.json")):
         if os.path.exists(f): D["imp"][k] = json.load(open(f))
 if os.path.exists("fast_stats.json"): D["fast"] = json.load(open("fast_stats.json"))  # fast (4-6 h) strategies: backtest
