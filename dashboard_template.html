@@ -179,6 +179,8 @@ dividends reinvested; no taxes or leverage. A backtest is hypothetical: past res
 </div><div class="botv" id="bot-all">
 <h2 style="margin:28px 0 0;font-size:20px">Compare all</h2>
 <p class="sub">Every paper account side by side, then the backtests of the four main bots.</p>
+<section class="card"><div class="row"><h2>Return since each account started</h2><label><small>Highlight</small> <select id="cmpPSel"></select></label></div>
+<div class="legend" id="cmpPLeg"></div><div class="chart" id="cmpPChart"></div><p class="sub" style="margin-top:8px;font-size:13px">Each line is measured from that account’s own opening balance and start date. Hover for names and values; click a line to keep it highlighted, or a group to hide it.</p></section>
 <section class="card"><div class="row"><h2>All paper accounts</h2><div class="seg" id="cmpSort"></div></div><p class="sub" id="cmpPSum" style="margin-bottom:8px"></p><div class="scroll"><table id="cmpPaper"></table></div></section>
 <h2 style="margin:28px 0 0;font-size:20px">The four main bots in backtests</h2>
 <p class="sub">Backtests over the period all four have data, rebased to $100,000. The opening-range bot is 1 MNQ contract on a $10,000 account; a bigger account would shrink its returns and risk in proportion. "All four combined" splits the money equally and rebalances weekly.</p>
@@ -600,6 +602,36 @@ function comboRender(){const K=D.combo,kk=document.getElementById("kK");
  const L={etf:["cmp_etf","ETF bot (v5)"],crypto:["cmp_crypto","Crypto bot"],orb:["cmp_orb","Nasdaq opening-range"],fut:["cmp_fut","Futures bot"]};VAR.cmp_etf="--s1";VAR.cmp_crypto="--s4";VAR.cmp_orb="--s2";VAR.cmp_fut="--s6";
  document.getElementById("kSl").innerHTML="<tr><th>Slice</th><th>Value</th><th>Share now</th><th>Return since start</th></tr>"+Object.entries(K.sleeves).map(([k,v])=>
   `<tr><td><span class="sw" style="background:${col(L[k][0])}"></span> ${L[k][1]}</td><td>${usd(v)}</td><td>${pct(v/E)}</td><td class="${K.have.includes(k)?sg(v/25e3-1):"muted"}">${K.have.includes(k)?pct(v/25e3-1,2):"waiting for data"}</td></tr>`).join("")}
+const cmpPHide=new Set();let cmpPPin="";
+function cmpPChartRender(R,spyPts){const el=document.getElementById("cmpPChart"),G=["Main bots","Prop bots","Strategy library","SPY"],C=["--s1","--s2","--s4","--s3"].map(css);
+ const all=R.map(x=>({id:x.id,n:x.n,g:x.g,pts:x.pts}));if(spyPts.length)all.push({id:"SPY",n:"SPY",g:3,pts:spyPts});
+ const redo=()=>cmpPChartRender(R,spyPts),A=all.filter(x=>!cmpPHide.has(x.g));if(cmpPPin&&!A.some(x=>x.id===cmpPPin))cmpPPin="";
+ const lg=document.getElementById("cmpPLeg");lg.innerHTML=G.map((n,i)=>{const c=all.filter(x=>x.g===i).length;return c?`<button data-g="${i}" aria-pressed="${!cmpPHide.has(i)}"><span class="sw" style="background:${i===3?`repeating-linear-gradient(90deg,${C[3]} 0 5px,transparent 5px 8px)`:C[i]}"></span>${n}${i<3?" ("+c+")":""}</button>`:""}).join("");
+ lg.onclick=e=>{const b=e.target.closest("button");if(!b)return;const g=+b.dataset.g;cmpPHide.has(g)?cmpPHide.delete(g):cmpPHide.add(g);if(all.every(x=>cmpPHide.has(x.g)))cmpPHide.delete(g);redo()};
+ const sel=document.getElementById("cmpPSel");sel.innerHTML='<option value="">None</option>'+G.map((n,i)=>{const q=A.filter(x=>x.g===i);return q.length?`<optgroup label="${n}">`+q.map(x=>`<option value="${x.id}"${x.id===cmpPPin?" selected":""}>${x.n}</option>`).join("")+"</optgroup>":""}).join("");
+ sel.onchange=()=>{cmpPPin=sel.value;redo()};
+ const ds=[...new Set(A.flatMap(x=>x.pts.map(p=>p[0])))].sort(),T=d=>+new Date(d+"T00:00:00");if(ds.length<2){el.innerHTML='<p class="muted">The chart starts after the first trading day.</p>';return}
+ const W=el.clientWidth,h=380,m={l:64,r:18,t:12,b:28},iw=W-m.l-m.r,ih=h-m.t-m.b,t0=T(ds[0]),t1=T(ds[ds.length-1]),V=A.flatMap(x=>x.pts.map(p=>p[1]));
+ let lo=Math.min(0,...V),hi=Math.max(0,...V);const pad=Math.max((hi-lo)*.06,.0005);lo-=pad;hi+=pad;
+ const X=d=>m.l+(T(d)-t0)/(t1-t0)*iw,Y=v=>m.t+(hi-v)/(hi-lo)*ih,yt=nice(lo,hi,5),st=yt.length>1?yt[1]-yt[0]:1,dp=st>=.00999?0:st>=.00099?1:2;
+ let s=`<svg viewBox="0 0 ${W} ${h}" height="${h}" role="img" aria-label="Return since start of every paper account; the same numbers are in the table below" style="cursor:pointer">`;
+ yt.forEach(v=>{const y=Y(v);s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="${css(Math.abs(v)<1e-9?"--axis":"--grid")}"/><text x="${m.l-8}" y="${y+4}" text-anchor="end" font-size="12" fill="${css("--ink2")}">${pct(v,dp)}</text>`});
+ const nt=Math.min(ds.length,Math.max(2,Math.floor(iw/130))),lng=t1-t0>3.2e10;for(let i=0;i<nt;i++){const d=ds[Math.round(i*(ds.length-1)/(nt-1))],x=X(d);
+  s+=`<text x="${x}" y="${h-8}" text-anchor="${i===0?"start":i===nt-1?"end":"middle"}" font-size="12" fill="${css("--ink2")}">${new Date(T(d)).toLocaleDateString(undefined,lng?{month:"short",year:"numeric"}:{month:"short",day:"numeric"})}</text>`}
+ [...A].reverse().forEach(x=>{const c=C[x.g],e=x.pts[x.pts.length-1];s+=`<g class="ln" data-id="${x.id}">`+(x.pts.length>1?`<path d="M${x.pts.map(p=>X(p[0]).toFixed(1)+" "+Y(p[1]).toFixed(1)).join("L")}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round" ${x.g===3?'stroke-dasharray="5 3"':""}/>`:"")+`<circle cx="${X(e[0])}" cy="${Y(e[1])}" r="4" fill="${c}" stroke="${css("--card")}" stroke-width="2"/></g>`});
+ s+=`<line id="cpx" y1="${m.t}" y2="${m.t+ih}" stroke="${css("--axis")}" style="display:none"/><rect x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent"/></svg><div class="tip"></div>`;
+ el.innerHTML=s;const svg=el.querySelector("svg"),tip=el.querySelector(".tip"),cx=svg.querySelector("#cpx"),L={};svg.querySelectorAll(".ln").forEach(g=>L[g.dataset.id]=g);
+ const paint=ids=>{const on=new Set(ids.filter(Boolean));Object.entries(L).forEach(([k,g])=>{const f=on.has(k),q=g.querySelector("path");g.style.opacity=on.size?(f?1:.18):(k==="SPY"?1:.75);if(q)q.setAttribute("stroke-width",f?3.5:2)})};paint([cmpPPin]);
+ const at=(x,d)=>{if(d<x.pts[0][0])return null;let v=null;for(const p of x.pts){if(p[0]>d)break;v=p[1]}return v};let near=[];
+ const off=()=>{near=[];cx.style.display="none";tip.style.display="none";paint([cmpPPin])};
+ svg.onpointermove=e=>{const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*h/r.height;if(x<m.l-12||x>W-m.r+12){off();return}
+  const d=ds.reduce((a,b)=>Math.abs(X(b)-x)<Math.abs(X(a)-x)?b:a),Q=A.map(a=>({a,v:at(a,d)})).filter(q=>q.v!=null).map(q=>({...q,k:Math.abs(Y(q.v)-y)})).sort((a,b)=>a.k-b.k);if(!Q.length){off();return}
+  const y1=Y(Q[0].v);near=Q.filter(q=>Math.abs(Y(q.v)-y1)<1.5);const show=near.slice(0,8),more=near.length-show.length,extra=Q.filter(q=>(q.a.id===cmpPPin||q.a.id==="SPY")&&!show.includes(q));
+  paint([cmpPPin,...near.map(q=>q.a.id)]);cx.style.display="";cx.setAttribute("x1",X(d));cx.setAttribute("x2",X(d));
+  const line=q=>`<div><span><span class="sw" style="background:${C[q.a.g]}"></span> ${q.a.n}</span><span class="v">${pct(q.v,2)}</span></div>`;
+  tip.innerHTML=`<b>${fmtD(new Date(T(d)))}</b>`+show.map(line).join("")+(more>0?`<div class="muted">and ${more} more at about the same return</div>`:"")+extra.map(line).join("");
+  tip.style.display="block";const tw=tip.offsetWidth,px=X(d)*r.width/W;tip.style.left=Math.max(0,px+tw+20>r.width?px-tw-12:px+12)+"px";tip.style.top="8px"};
+ svg.onpointerleave=off;svg.onclick=e=>{svg.onpointermove(e);if(!near.length)return;const id=near[0].a.id;cmpPPin=cmpPPin===id?"":id;sel.value=cmpPPin;paint([cmpPPin])}}
 let cmpSort="group";
 function cmpPaperRender(){const last=a=>a[a.length-1],R=[],P=D.paper,L=D.libp||{},lib0=L[Object.keys(L)[0]];
  const ago=t=>{if(!t)return"—";const m=Math.round((Date.now()-new Date(t))/6e4);return m<60?m+" min ago":m<2880?Math.round(m/60)+" h ago":Math.round(m/1440)+" days ago"};
@@ -607,14 +639,19 @@ function cmpPaperRender(){const last=a=>a[a.length-1],R=[],P=D.paper,L=D.libp||{
  const src=[];if(lib0)src.push([lib0.hist.dates,lib0.hist.spy]);if(P&&P.hist&&P.spy&&P.spy.length)src.push([P.hist.dates,P.spy]);
  const asof=(s,d)=>{let v=null;s[0].forEach((x,i)=>{if(x<=d&&s[1][i]!=null)v=s[1][i]});return v};
  const spy=(a,b)=>{for(const s of src){const x=asof(s,a),y=asof(s,b);if(x&&y)return y/x-1}return null};
- const add=(g,n,to,start,base,eq,end,upd,note)=>R.push({g,n,to,start,eq,r:eq/base-1,s:spy(start,end),upd,note});
- if(P&&P.hist&&P.hist.equity.length)add(0,"ETF bot (v5)","etf",P.hist.dates[0],P.hist.equity[0],P.account.equity,last(P.hist.dates),P.updated,"Alpaca paper account");
- const cp=D.crypto&&D.crypto.paper;if(cp)add(0,"Crypto bot","crypto",cp.start,1e5,last(cp.hist.equity),last(cp.hist.dates),cp.updated,"");
- const op=D.orb&&D.orb.paper;if(op)add(0,"Nasdaq opening-range","orb",op.start,1e4,op.equity,last(op.hist.dates),op.updated,"1 MNQ contract");
- const fp=D.fut&&D.fut.paper;if(fp)add(0,"Futures bot","fut",fp.start,1e6,fp.equity,last(fp.hist.dates),fp.updated,"");
- const kp=D.combo;if(kp)add(0,"Combined bot","combo",kp.start,1e5,last(kp.equity),last(kp.dates),fp&&fp.updated,"the four main bots, split equally");
- const pp=D.propp||{};Object.keys(PPB).forEach(k=>{const a=pp[k];if(a)add(1,PPB[k].n,"propp",a.start,1e5,a.equity,a.last,a.updated,a.lev+"x size, "+a.status)});
- Object.keys(LIB).forEach(k=>{const a=L[k];if(a)add(2,LIB[k].name,"lib:"+k,a.start,1e5,last(a.hist.equity),last(a.hist.dates),a.updated,"")});
+ const add=(g,n,to,start,base,eq,h,upd,note)=>R.push({g,n,to,id:g+":"+n,start,eq,r:eq/base-1,s:spy(start,last(h.dates)),upd,note,pts:h.dates.map((d,i)=>[d,(i===h.dates.length-1?eq:h.equity[i])/base-1])});
+ if(P&&P.hist&&P.hist.equity.length)add(0,"ETF bot (v5)","etf",P.hist.dates[0],P.hist.equity[0],P.account.equity,P.hist,P.updated,"Alpaca paper account");
+ const cp=D.crypto&&D.crypto.paper;if(cp)add(0,"Crypto bot","crypto",cp.start,1e5,last(cp.hist.equity),cp.hist,cp.updated,"");
+ const op=D.orb&&D.orb.paper;if(op)add(0,"Nasdaq opening-range","orb",op.start,1e4,op.equity,op.hist,op.updated,"1 MNQ contract");
+ const fp=D.fut&&D.fut.paper;if(fp)add(0,"Futures bot","fut",fp.start,1e6,fp.equity,fp.hist,fp.updated,"");
+ const kp=D.combo;if(kp)add(0,"Combined bot","combo",kp.start,1e5,last(kp.equity),kp,fp&&fp.updated,"the four main bots, split equally");
+ const pp=D.propp||{};Object.keys(PPB).forEach(k=>{const a=pp[k];if(a)add(1,PPB[k].n,"propp",a.start,1e5,a.equity,a.hist,a.updated,a.lev+"x size, "+a.status)});
+ Object.keys(LIB).forEach(k=>{const a=L[k];if(a)add(2,LIB[k].name,"lib:"+k,a.start,1e5,last(a.hist.equity),a.hist,a.updated,"")});
+ // one SPY line from the earliest start: the older series first, then the newer one chained on
+ if(R.length){const d0=R.map(x=>x.start).sort()[0],S=src.length>1&&src[1][0][0]<src[0][0][0]?[src[1],src[0]]:src.slice(0,1),o=[];
+  if(S.length){const A=S[0],B=S[1];A[0].forEach((d,i)=>{if(d>=d0&&(!B||d<B[0][0])&&A[1][i]!=null)o.push([d,A[1][i]])});
+   if(B){const k=asof(A,B[0][0])/B[1][0];B[0].forEach((d,i)=>{if(d>=d0&&B[1][i]!=null)o.push([d,B[1][i]*k])})}}
+  cmpPChartRender(R,o.map(([d,v])=>[d,v/o[0][1]-1]))}
  const sg=document.getElementById("cmpSort");sg.innerHTML=[["group","By group"],["best","Best first"]].map(([k,n])=>`<button data-k="${k}" aria-pressed="${k===cmpSort}">${n}</button>`).join("");
  sg.onclick=e=>{const t=e.target.closest("button");if(t){cmpSort=t.dataset.k;cmpPaperRender()}};
  const up=R.filter(x=>x.r>5e-5).length,dn=R.filter(x=>x.r<-5e-5).length,bt=R.filter(x=>x.s!=null&&x.r>x.s+5e-5).length;
