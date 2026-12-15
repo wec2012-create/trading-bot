@@ -161,6 +161,20 @@ dividends reinvested; no taxes or leverage. A backtest is hypothetical: past res
 <section class="card"><div class="row"><h2>Comparison</h2><div class="seg" id="popWin"></div></div><p class="sub" style="margin-bottom:8px">Same dates for all. Sharpe = return above T-bills per unit of risk. Green CAGR = 10%/yr or more.</p><div class="scroll"><table id="popTab"></table></div></section>
 <div id="popCards"></div>
 <section class="card"><h2>How closely they move together</h2><p class="sub" style="margin-bottom:8px">Correlation of daily returns since 2008: 1 = move together, 0 = unrelated.</p><div class="scroll"><table id="popCorr"></table></div></section>
+</div><div class="botv" id="bot-prop">
+<h2 style="margin:28px 0 0;font-size:20px">Prop-firm strategies: ten popular ones, tested</h2>
+<p class="sub">Ten well-known short-term strategies with published rules, backtested exactly as published (no tuning) with realistic costs, and run through simulated prop-firm challenges. Two groups: <b>intraday</b> (always flat by the close, so allowed at Topstep, Apex and every futures prop firm) and <b>swing</b> (holds overnight like RSI(2), so only at firms that allow it, such as FTMO).</p>
+<div class="verdict pending" id="propHead" style="font-weight:500"></div>
+<section class="card"><div class="row"><h2>Intraday: flat by the close (Topstep, Apex, any futures prop firm)</h2><small>5-minute bars, 2016–now · micro futures via SPY/QQQ prices · 1 bp cost per side</small></div>
+<div class="scroll"><table id="propTabI"></table></div><div class="legend" id="propLegI" style="margin-top:12px"></div><div class="chart" id="propChartI"></div></section>
+<section class="card"><div class="row"><h2>Swing: holds overnight (FTMO and other firms that allow it)</h2><small>Daily SPY bars, 1993–now · CFD costs: 5 bp per side + 3%/yr financing while held</small></div>
+<div class="scroll"><table id="propTabS"></table></div><div class="legend" id="propLegS" style="margin-top:12px"></div><div class="chart" id="propChartS"></div></section>
+<section class="card"><h2>Rules, sources and verdicts</h2><p class="sub">Click a strategy to open it.</p><div id="propRules" style="margin-top:8px"></div></section>
+<section class="card"><h2>How to read this</h2><ul class="rules">
+<li><b>Sharpe</b> = return per unit of risk (no interest on idle cash). Above 1 is very good, 0.5 is ordinary, below 0 loses money.</li>
+<li><b>Before costs</b> shows the strategy's raw edge. If that is good but the real number is bad, trading costs eat the edge.</li>
+<li><b>Since published</b> is the honest test: how it did after the author published it, data the author never saw.</li>
+<li><b>Challenge pass rate</b>: a new attempt started every month, sized to 10%/yr volatility. Intraday = Topstep-style $50k (pass at +$3,000, fail at $2,000 below the highest end-of-day balance). Swing = FTMO-style $100k (pass at +10%, fail at −10% or a −5% day), no time limit. <b>Coin flip</b> = what a strategy with zero edge would score: 28% intraday, 49% swing. Only a pass rate well above that means anything.</li></ul></section>
 </div><div class="botv" id="bot-all">
 <h2 style="margin:28px 0 0;font-size:20px">Compare all four bots</h2>
 <p class="sub">Backtests over the period all four have data, rebased to $100,000. The opening-range bot is 1 MNQ contract on a $10,000 account; a bigger account would shrink its returns and risk in proportion. "All four combined" splits the money equally and rebalances weekly.</p>
@@ -347,7 +361,7 @@ function futRender(){const F=D.fut,fk=document.getElementById("fK");if(!F){fk.in
   `<tr><td>${p.market} <span class="muted">${p.symbol}</span></td><td class="${p.qty>0?"ok":"no"}">${p.qty>0?"+":""}${p.qty}</td><td>${usd(Math.abs(p.notional))}</td><td>${pct(p.weight)}</td><td>${pct(p.target)}</td></tr>`).join(""):'<tr><td colspan="5" class="muted">No positions yet: the first trades happen after the next session.</td></tr>');
  document.getElementById("fOrd").innerHTML="<tr><th>Day</th><th>Trade</th><th>Market</th><th>Price</th></tr>"+(P.trades.length?P.trades.slice(0,25).map(t=>
   `<tr><td>${t.day}</td><td>${t.side.toUpperCase()} ${t.qty} ${t.symbol}</td><td>${t.market}</td><td>${t.price.toLocaleString(undefined,{maximumSignificantDigits:6})}</td></tr>`).join(""):'<tr><td colspan="4" class="muted">No trades yet.</td></tr>')}
-const BOTS=[["etf","ETF bot (v5)"],["crypto","Crypto bot"],["orb","Nasdaq opening-range"],["fut","Futures bot"],["combo","Combined (all four)"],["pop","Popular strategies"],["all","Compare all"]];let bot="etf",cmpWin=0,cmpHide=new Set();
+const BOTS=[["etf","ETF bot (v5)"],["crypto","Crypto bot"],["orb","Nasdaq opening-range"],["fut","Futures bot"],["combo","Combined (all four)"],["pop","Popular strategies"],["prop","Prop-firm strategies"],["all","Compare all"]];let bot="etf",cmpWin=0,cmpHide=new Set();
 function fwdRender(){const F=D.fwd,v=document.getElementById("fwdV");
  if(!F){v.innerHTML='<p class="muted">The tracker fills in once the paper account data is available.</p>';return}
  const dd=x=>fmtD(new Date(x+"T00:00:00")),L={pass:"✓ Pass",warn:"! Check",fail:"✕ Problem",pending:"… Waiting"};
@@ -397,7 +411,72 @@ function popRender(){const C=D.pop,tab=document.getElementById("popTab");if(!C){
   <div class="vwhy"><b>Verdict:</b> ${p.take}</div><p style="margin:10px 0 0;font-size:13px" class="muted">Sources: ${p.src.map(([t,u])=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join(" · ")}</p></section>`}).join("");
  const cr=C.corr;document.getElementById("popCorr").innerHTML="<tr><th></th>"+cr.keys.map(k=>`<th>${NAMES[k]}</th>`).join("")+"</tr>"+cr.keys.map((a,i)=>
   `<tr><td>${NAMES[a]}</td>`+cr.m[i].map((x,j)=>i===j?"<td class='muted'>—</td>":hc(x,1).replace(/>[^<]*<\/td>$/,">"+x.toFixed(2)+"</td>")).join("")+"</tr>").join("")}
-function botRender(){({etf:()=>{tabs();render();paperRender();fwdRender()},crypto:cryptoRender,orb:orbRender,fut:futRender,combo:comboRender,pop:popRender,all:compareRender})[bot]()}
+const PROPS={
+ noise:{name:"Noise-area momentum (SPY)",who:"Zarattini, Aziz & Barbon, <i>Beat the Market</i> (2024). Claimed Sharpe 1.33; won a 2025 Quantpedia award.",
+  rules:["Each day, draw a band around the open: the average move up to that time of day over the last 14 days (widened for an overnight gap).","Every half hour from 10:00: buy if SPY is above the band, short if below.","Exit when price crosses back through the band or VWAP, whichever is closer; always flat at the close."],
+  src:[["SFI paper page","https://www.sfi.ch/de/publications/n-24-97-beat-the-market-an-effective-intraday-momentum-strategy-for-s-p500-etf-spy"],["CXO Advisory summary","https://www.cxoadvisory.com/momentum-investing/complex-intraday-time-series-momentum-strategy-applied-to-spy/"]],
+  take:"The real edge is there before costs (Sharpe about 1.0, close to the paper's claim), but it trades about 220 times a year, and costs take most of it. It has lost money since it was published in 2024."},
+ vwap:{name:"VWAP trend (QQQ)",who:"Zarattini & Aziz, <i>VWAP: The Holy Grail for Day Trading Systems</i> (2023).",
+  rules:["Long whenever QQQ is above the day's VWAP, short whenever it is below.","Checked every bar (the paper uses 1-minute bars; this test uses 5-minute bars).","Flat at the close."],
+  src:[["Paper (Scribd copy)","https://www.scribd.com/document/687939659/VWAP"]],
+  take:"It flips position about 7 times a day. Before costs it works (Sharpe 0.9), but even at half the cost it loses money. Not tradable for a retail or prop account."},
+ orb5:{name:"5-minute opening range breakout (QQQ)",who:"Zarattini & Aziz, <i>Can Day Trading Really Be Profitable?</i> (2023). Hugely shared on YouTube and X.",
+  rules:["If the first 5-minute candle closes up, buy; if down, short.","Stop at the other end of that candle; target 10× the risk.","Otherwise exit at the close."],
+  src:[["SSRN paper","https://papers.ssrn.com/abstract=4416622"],["Independent replication: net about zero","https://www.mql5.com/en/blogs/post/776235"],["Pre-registered test that failed live","https://www.quantconnect.com/forum/discussion/21814/opening-range-breakout-on-nasdaq-100-futures-pre-registered-replicated-with-real-orders-failed-out-of-sample/"]],
+  take:"It wins only 24% of trades and relies on rare big days. After costs it is about flat, and it has lost money since publication, which matches two independent replications."},
+ gao:{name:"First half-hour → last half-hour (SPY)",who:"Gao, Han, Li & Zhou, <i>Market Intraday Momentum</i>, Journal of Financial Economics (2018).",
+  rules:["Measure SPY's return from yesterday's close to 10:00.","At 15:30, buy if it was up, short if it was down.","Exit at the close."],
+  src:[["Paper (JFE)","https://econpapers.repec.org/RePEc:eee:jfinec:v:129:y:2018:i:2:p:394-414"],["Alpha Architect summary","https://alphaarchitect.com/2014/08/attention-prop-traders-the-first-half-hour-of-trading-predicts-the-last-half-hour/"]],
+  take:"A real effect in 1993–2013, but it has disappeared: negative even before costs since 2016."},
+ gap:{name:"Gap fill (SPY)",who:"A classic day-trading rule (“gaps get filled”), common in trading courses and on TradingView.",
+  rules:["If SPY opens 0.15%–1% away from yesterday's close, trade back toward it.","Target: yesterday's close. Stop: the same distance the other way.","Exit by 10:30 if neither is hit."],
+  src:[["Gap-trading guide","https://pineify.app/trading-strategy/gap-trading-strategy"]],
+  take:"Zero edge before costs, a loss after. The often-quoted 70–80% fill rate doesn't turn into profit."},
+ crsi:{name:"Connors Cumulative RSI",who:"Larry Connors & Cesar Alvarez, <i>High Probability ETF Trading</i> (2009).",
+  rules:["SPY above its 200-day average.","Buy at the close when the last two days' RSI(2) add up to less than 45.","Sell at the close when RSI(2) rises above 65."],src:[],
+  take:"Similar to RSI(2) but a little weaker, especially after publication."},
+ d7:{name:"Connors Double 7s",who:"Larry Connors, <i>Short Term Trading Strategies That Work</i> (2008).",
+  rules:["SPY above its 200-day average.","Buy at the close when SPY closes at a 7-day low.","Sell at the close when it closes at a 7-day high."],
+  src:[["StrategyQuant test on SPY and 8 markets","https://strategyquant.com/blog/larry-connors-double-7-strategy-tested-on-spy-and-8-other-markets/"]],
+  take:"The highest return of the swing group and the best challenge pass rate (86% vs. 49% for a coin flip), but passing typically takes about a year."},
+ ibs:{name:"IBS mean reversion",who:"Internal Bar Strength rule popularised by Quantified Strategies.",
+  rules:["IBS = where the close sits in the day's range (0 = at the low, 1 = at the high).","Buy at the close when IBS is below 0.25 and RSI(21) is below 45.","Sell at the first close above the previous close."],
+  src:[["Quantified Strategies","https://quantifiedstrategies.substack.com/p/the-classical-mean-reversion-strategy"]],
+  take:"Decent long-run numbers but weak for the last 3 years, and the slowest to pass a challenge."},
+ tom:{name:"Turn of the month",who:"McConnell & Xu, <i>Financial Analysts Journal</i> (2008): historically, most of the stock market's gains came in the 4 days around month-end.",
+  rules:["Buy SPY at the close two days before month-end.","Sell at the close of the 3rd trading day of the new month.","Out of the market the rest of the time."],
+  src:[["FAJ paper","https://rpc.cfainstitute.org/research/financial-analysts-journal/2008/equity-returns-at-the-turn-of-the-month"]],
+  take:"The weakest swing strategy here: the effect has faded since the 1990s, and its challenge pass rate is below a coin flip."},
+ r3:{name:"Connors R3",who:"Larry Connors & Cesar Alvarez, <i>High Probability ETF Trading</i> (2009).",
+  rules:["SPY above its 200-day average.","RSI(2) has fallen 3 days in a row, starting below 60, and is now below 10: buy at the close.","Sell at the close when RSI(2) rises above 70."],
+  src:[["TradingView version","https://www.tradingview.com/script/5CDSns2I-R3-ETF-Strategy/"]],
+  take:"Very selective (about 3 trades a year, 83% winners), so it barely makes money and takes over a year to pass a challenge."},
+ rsi2:{name:"Connors RSI(2) (reference)",who:"Larry Connors, <i>Short Term Trading Strategies That Work</i> (2008). The one on the Popular strategies tab.",
+  rules:["SPY above its 200-day average.","Buy at the close when RSI(2) is below 10.","Sell at the close when SPY closes above its 5-day average."],
+  src:[["StockCharts ChartSchool","https://chartschool.stockcharts.com/table-of-contents/trading-strategies-and-models/trading-strategies/rsi-2"]],
+  take:"Still the best of the swing group on risk-adjusted return, including since publication and over the last 3 years."}};
+const PCOL={noise:"--s1",vwap:"--s6",orb5:"--s2",gao:"--s5",gap:"--s3",crsi:"--s1",d7:"--s4",ibs:"--s6",tom:"--s5",r3:"--s3",rsi2:"--s2"};
+let propHide=new Set();
+function propRender(){const C=D.prop,ti=document.getElementById("propTabI");if(!C){ti.innerHTML='<tr><td class="muted">Data not available.</td></tr>';return}
+ Object.keys(PROPS).forEach(k=>{NAMES["p_"+k]=PROPS[k].name;VAR["p_"+k]=PCOL[k]});
+ document.getElementById("propHead").innerHTML="<b>Bottom line:</b> none of the ten beats RSI(2) on risk-adjusted return after costs. All five intraday strategies are at or below zero once costs and the period after publication are counted. The best swing alternative is <b>Double 7s</b> (highest return and an 86% challenge pass rate, but passing typically takes about a year).";
+ const sh=x=>x==null?"—":`<span class="${x.sh>=.5?"ok":x.sh<0?"no":""}">${x.sh.toFixed(2)}</span>`;
+ const tbl=(kind,el)=>{const K=Object.keys(C.s).filter(k=>C.s[k].kind===kind),z=C.zero[kind];
+  document.getElementById(el).innerHTML="<tr><th>Strategy</th><th>Market</th><th>Return/yr</th><th>Sharpe</th><th>Before costs</th><th>Since published</th><th>Last 3 years</th><th>Worst drop</th><th>Trades/yr</th><th>Win rate</th><th>Challenge pass rate</th><th>Typical time to pass</th></tr>"+
+  K.map(k=>{const x=C.s[k],c=x.chal,pr=c.pass;return`<tr><td><span class="sw" style="background:${col("p_"+k)}"></span> ${PROPS[k].name}</td><td>${x.sym}</td><td class="${x.cagr>=0?"":"no"}">${pct(x.cagr)}</td><td>${sh(x)}</td><td>${sh(x.gross)}</td><td>${x.post?sh(x.post)+` <small>(${x.pub.slice(0,4)}+)</small>`:'<span class="muted">n/a</span>'}</td><td>${sh(x.y3)}</td><td>${pct(x.dd)}</td><td>${Math.round(x.tpy)}</td><td>${pct(x.win)}</td>
+   <td class="${pr>=z+.15?"ok":pr<=z?"no":""}">${pct(pr)} <small class="muted">vs ${pct(z)}</small></td><td>${c.days_pass?(m=>m<=1?"about 1 month":m+" months")(Math.round(c.days_pass/21)):"—"}</td></tr>`}).join("")};
+ tbl("intraday","propTabI");tbl("swing","propTabS");
+ const draw=(data,lg,ch)=>{const K=Object.keys(data.series),el=document.getElementById(lg);
+  el.innerHTML=K.map(k=>`<button data-k="${k}" aria-pressed="${!propHide.has(k)}"><span class="sw" style="background:${col("p_"+k)}"></span>${PROPS[k].name}</button>`).join("");
+  el.onclick=e=>{const t=e.target.closest("button");if(!t)return;const k=t.dataset.k;propHide.has(k)?propHide.delete(k):propHide.add(k);propRender()};
+  const v={};K.filter(k=>!propHide.has(k)).forEach(k=>v["p_"+k]=data.series[k].map(x=>x==null?NaN:x));
+  if(!Object.keys(v).length)v["p_"+K[0]]=data.series[K[0]];
+  chart(document.getElementById(ch),{i0:0,dt:data.dates.map(d=>new Date(d+"T00:00:00")),v},{log:true,h:300,fy:v=>v>=1e6?"$"+(v/1e6).toFixed(1)+"M":"$"+Math.round(v/1e3)+"k",ft:usd})};
+ draw(C.intra,"propLegI","propChartI");draw(C.swing,"propLegS","propChartS");
+ document.getElementById("propRules").innerHTML=Object.keys(PROPS).map(k=>{const p=PROPS[k],x=C.s[k];return`<details style="border-top:1px solid var(--grid);padding:10px 0"><summary style="cursor:pointer;font-weight:600"><span class="sw" style="background:${col("p_"+k)}"></span> ${p.name} <small class="muted">· ${x.kind==="intraday"?"intraday, any prop firm":"swing, overnight-friendly firms only"}</small></summary>
+  <p class="sub" style="margin-top:6px">${p.who}</p><ul class="rules">${p.rules.map(r=>`<li>${r}</li>`).join("")}</ul><div class="vwhy"><b>Verdict:</b> ${p.take}</div>
+  ${p.src.length?`<p style="margin:8px 0 0;font-size:13px" class="muted">Sources: ${p.src.map(([t,u])=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join(" · ")}</p>`:""}</details>`}).join("")}
+function botRender(){({etf:()=>{tabs();render();paperRender();fwdRender()},crypto:cryptoRender,orb:orbRender,fut:futRender,combo:comboRender,pop:popRender,prop:propRender,all:compareRender})[bot]()}
 function setBot(b,push=true){bot=b;document.querySelectorAll(".botv").forEach(e=>e.classList.toggle("on",e.id==="bot-"+b));
  document.getElementById("botTabs").innerHTML=BOTS.map(([k,n])=>`<button role="tab" data-b="${k}" aria-pressed="${k===b}">${n}</button>`).join("");
  if(push)history.replaceState(null,"","#"+(b==="etf"?"":b));botRender()}

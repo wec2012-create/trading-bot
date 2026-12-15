@@ -35,14 +35,23 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.12", cache: pip}
       - run: pip install -q -r requirements.txt
+      - name: restore intraday bars (prop-firm strategies)
+        if: env.DAILY == 'true'
+        uses: actions/cache/restore@v4
+        with: {path: data/prop, key: "prop-${{ github.run_id }}", restore-keys: "prop-"}
       - name: daily - prices, month-end rebalance, backtest
         if: env.DAILY == 'true'
         run: |
           python fetch_free.py
           python alpaca_trade.py --only-if-rebalance-day --execute || echo "TRADE_FAILED=1" >> "$GITHUB_ENV"   # logged in etf_runs.csv either way
           python backtest.py --tranches 4
+          (python propbot/fetch.py && python propbot/backtest.py) || echo "prop-firm strategies skipped (retries next run)"
           git config user.name "trading-bot"; git config user.email "trading-bot@users.noreply.github.com"
-          git add data equity.csv etf_runs.csv && git commit -qm "daily data $(date -I)" && (git push -q || (git pull --rebase -q && git push -q)) || echo "nothing to commit"
+          git add data equity.csv etf_runs.csv prop_equity.csv prop_stats.json && git commit -qm "daily data $(date -I)" && (git push -q || (git pull --rebase -q && git push -q)) || echo "nothing to commit"
+      - name: save intraday bars
+        if: env.DAILY == 'true' && hashFiles('data/prop/SPY_5m.parquet') != ''
+        uses: actions/cache/save@v4
+        with: {path: data/prop, key: "prop-${{ github.run_id }}"}
       - name: crypto - backtest + simulated paper account (trades once per UTC day)
         if: env.CRYPTO == 'true'
         run: |

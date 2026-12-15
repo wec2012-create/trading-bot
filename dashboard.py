@@ -166,6 +166,18 @@ try:  # Combined bot: $100k simulated, 25% in each bot's paper account, rebalanc
                   "sleeves": {k: round(v, 2) for k, v in V.items()}}
 except Exception as ex:
     print("combined bot skipped:", ex)
+try:  # Prop-firm strategies: ten published short-term strategies (propbot/backtest.py)
+    if os.path.exists("prop_stats.json"):
+        PS = json.load(open("prop_stats.json")); PE = pd.read_csv("prop_equity.csv", index_col=0, parse_dates=True)
+        def _wk(cols, start):
+            Y = PE.loc[start:, cols].dropna(); X = Y.resample("W-FRI").last(); X.iloc[-1] = Y.iloc[-1]
+            X = X / X.bfill().iloc[0] * 100_000
+            return {"dates": [f"{d:%Y-%m-%d}" for d in X.index], "series": {k: [None if pd.isna(v) else round(float(v), 2) for v in X[k]] for k in X}}
+        kinds = {k: v["kind"] for k, v in PS["s"].items()}
+        D["prop"] = {**PS, "intra": _wk([k for k in kinds if kinds[k] == "intraday"], "2016-01-01"),
+                     "swing": _wk([k for k in kinds if kinds[k] == "swing"], "1994-01-01"), "zero": {"intraday": 0.28, "swing": 0.49}}
+except Exception as ex:
+    print("prop strategies skipped:", ex)
 POP_ADDED = "2026-12-14"  # the three popular strategies were added to the site on this date (forward record starts here)
 try:  # Popular strategies from the internet: backtests (popular/backtest.py) vs. SPY and the ETF bot
     Pq = pd.read_csv("popular_equity.csv", index_col=0, parse_dates=True)
