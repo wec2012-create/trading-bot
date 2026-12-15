@@ -175,6 +175,10 @@ dividends reinvested; no taxes or leverage. A backtest is hypothetical: past res
 <li><b>Before costs</b> shows the strategy's raw edge. If that is good but the real number is bad, trading costs eat the edge.</li>
 <li><b>Since published</b> is the honest test: how it did after the author published it, data the author never saw.</li>
 <li><b>Challenge pass rate</b>: a new attempt started every month, sized to 10%/yr volatility. Intraday = Topstep-style $50k (pass at +$3,000, fail at $2,000 below the highest end-of-day balance). Swing = FTMO-style $100k (pass at +10%, fail at −10% or a −5% day), no time limit. <b>Coin flip</b> = what a strategy with zero edge would score: 28% intraday, 49% swing. Only a pass rate well above that means anything.</li></ul></section>
+</div><div class="botv" id="bot-propp">
+<h2 style="margin:28px 0 0;font-size:20px">Prop bots: paper trading</h2>
+<p class="sub">The three best strategies from the Prop-firm strategies tab, each paper trading its own simulated $100,000 FTMO-style challenge: pass at +10% ($110,000), fail at −10% ($90,000) or a 5% loss in one day. No broker account: this site runs them, trading at each day's close (as published), with 0.05% cost per trade and 3%/yr financing while holding. Updated after each US close.</p>
+<div id="ppSecs"></div>
 </div><div class="botv" id="bot-all">
 <h2 style="margin:28px 0 0;font-size:20px">Compare all four bots</h2>
 <p class="sub">Backtests over the period all four have data, rebased to $100,000. The opening-range bot is 1 MNQ contract on a $10,000 account; a bigger account would shrink its returns and risk in proportion. "All four combined" splits the money equally and rebalances weekly.</p>
@@ -361,7 +365,7 @@ function futRender(){const F=D.fut,fk=document.getElementById("fK");if(!F){fk.in
   `<tr><td>${p.market} <span class="muted">${p.symbol}</span></td><td class="${p.qty>0?"ok":"no"}">${p.qty>0?"+":""}${p.qty}</td><td>${usd(Math.abs(p.notional))}</td><td>${pct(p.weight)}</td><td>${pct(p.target)}</td></tr>`).join(""):'<tr><td colspan="5" class="muted">No positions yet: the first trades happen after the next session.</td></tr>');
  document.getElementById("fOrd").innerHTML="<tr><th>Day</th><th>Trade</th><th>Market</th><th>Price</th></tr>"+(P.trades.length?P.trades.slice(0,25).map(t=>
   `<tr><td>${t.day}</td><td>${t.side.toUpperCase()} ${t.qty} ${t.symbol}</td><td>${t.market}</td><td>${t.price.toLocaleString(undefined,{maximumSignificantDigits:6})}</td></tr>`).join(""):'<tr><td colspan="4" class="muted">No trades yet.</td></tr>')}
-const BOTS=[["etf","ETF bot (v5)"],["crypto","Crypto bot"],["orb","Nasdaq opening-range"],["fut","Futures bot"],["combo","Combined (all four)"],["pop","Popular strategies"],["prop","Prop-firm strategies"],["all","Compare all"]];let bot="etf",cmpWin=0,cmpHide=new Set();
+const BOTS=[["etf","ETF bot (v5)"],["crypto","Crypto bot"],["orb","Nasdaq opening-range"],["fut","Futures bot"],["combo","Combined (all four)"],["pop","Popular strategies"],["prop","Prop-firm strategies"],["propp","Prop bots (paper)"],["all","Compare all"]];let bot="etf",cmpWin=0,cmpHide=new Set();
 function fwdRender(){const F=D.fwd,v=document.getElementById("fwdV");
  if(!F){v.innerHTML='<p class="muted">The tracker fills in once the paper account data is available.</p>';return}
  const dd=x=>fmtD(new Date(x+"T00:00:00")),L={pass:"✓ Pass",warn:"! Check",fail:"✕ Problem",pending:"… Waiting"};
@@ -476,7 +480,35 @@ function propRender(){const C=D.prop,ti=document.getElementById("propTabI");if(!
  document.getElementById("propRules").innerHTML=Object.keys(PROPS).map(k=>{const p=PROPS[k],x=C.s[k];return`<details style="border-top:1px solid var(--grid);padding:10px 0"><summary style="cursor:pointer;font-weight:600"><span class="sw" style="background:${col("p_"+k)}"></span> ${p.name} <small class="muted">· ${x.kind==="intraday"?"intraday, any prop firm":"swing, overnight-friendly firms only"}</small></summary>
   <p class="sub" style="margin-top:6px">${p.who}</p><ul class="rules">${p.rules.map(r=>`<li>${r}</li>`).join("")}</ul><div class="vwhy"><b>Verdict:</b> ${p.take}</div>
   ${p.src.length?`<p style="margin:8px 0 0;font-size:13px" class="muted">Sources: ${p.src.map(([t,u])=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join(" · ")}</p>`:""}</details>`}).join("")}
-function botRender(){({etf:()=>{tabs();render();paperRender();fwdRender()},crypto:cryptoRender,orb:orbRender,fut:futRender,combo:comboRender,pop:popRender,prop:propRender,all:compareRender})[bot]()}
+const PPB={rsi2:{n:"RSI(2)",c:"--s2",why:"Best risk-adjusted return of the ten, and held up best after it was published.",
+  rules:["Only trades when SPY is above its 200-day average.","Buy at the close when RSI(2) is below 10.","Sell at the close when SPY closes above its 5-day average."],
+  sig:(a,x,inn)=>inn?`Holding SPY. Sells at the close when SPY closes above its 5-day average (now $${x.sma5}).`:x.close<=x.sma200?`Waiting: SPY ($${x.close}) is below its 200-day average ($${x.sma200}), so no buys until it's back above.`:`Waiting for a dip: buys when RSI(2) closes below 10 (now ${x.rsi2}).`},
+ d7:{n:"Double 7s",c:"--s4",why:"Highest return of the ten and the best challenge pass rate (86%).",
+  rules:["Only trades when SPY is above its 200-day average.","Buy at the close when SPY closes at a 7-day low.","Sell at the close when SPY closes at a 7-day high."],
+  sig:(a,x,inn)=>inn?`Holding SPY. Sells at the close when SPY closes at a 7-day high (now $${x.high7}).`:x.close<=x.sma200?`Waiting: SPY ($${x.close}) is below its 200-day average ($${x.sma200}), so no buys until it's back above.`:`Waiting for a dip: buys when SPY closes at a 7-day low (now $${x.low7}).`},
+ crsi:{n:"Cumulative RSI",c:"--s1",why:"Strong last 3 years and a 74% challenge pass rate.",
+  rules:["Only trades when SPY is above its 200-day average.","Buy at the close when the last two days' RSI(2) add up to less than 45.","Sell at the close when RSI(2) rises above 65."],
+  sig:(a,x,inn)=>inn?`Holding SPY. Sells at the close when RSI(2) closes above 65 (now ${x.rsi2}).`:x.close<=x.sma200?`Waiting: SPY ($${x.close}) is below its 200-day average ($${x.sma200}), so no buys until it's back above.`:`Waiting for a dip: buys when two-day RSI(2) total closes below 45 (now ${x.crsi}).`}};
+function proppRender(){const P=D.propp,el=document.getElementById("ppSecs");if(!P){el.innerHTML='<p class="muted">The paper accounts start with the next update.</p>';return}
+ const dd=x=>fmtD(new Date(x+"T00:00:00")),ago=t=>{const m=Math.round((Date.now()-new Date(t))/6e4);return m<60?m+" min ago":m<2880?Math.round(m/60)+" h ago":Math.round(m/1440)+" days ago"};
+ el.innerHTML=Object.keys(PPB).filter(k=>P[k]).map(k=>{const a=P[k],b=PPB[k],eq=a.equity,inn=a.units>0,st=a.status,cls=st==="passed"?"pass":st.startsWith("failed")?"fail":"pending";
+  const prog=Math.max(0,Math.min(1,(eq-90000)/20000)),ret=eq/1e5-1,tr=a.trades,wins=tr.filter(t=>t.pnl>0).length;
+  return`<section class="card"><div class="row"><h2><span class="sw" style="background:var(${b.c});width:18px;height:4px;vertical-align:middle"></span> ${b.n}</h2><small>Started ${dd(a.start)} · ${a.lev}× SPY when in a trade · updated ${ago(a.updated)}</small></div>
+  <p class="sub">${b.why}</p>
+  <div class="kpis"><div class="kpi"><div class="l">Balance</div><div class="v">${usd(eq)}</div><div class="n"><span class="${ret>=0?"ok":"no"}">${pct(ret,2)}</span> since start</div></div>
+   <div class="kpi"><div class="l">Challenge</div><div class="v" style="font-size:20px"><span class="st ${cls}">${st==="passed"?"✓ Passed":st.startsWith("failed")?"✕ Failed":"… In progress"}</span></div><div class="n">${a.status_date?st+" on "+dd(a.status_date):`${usd(110000-eq)} to the target · ${usd(eq-90000)} above the fail line`}</div>
+    <div class="prog" style="width:100%;height:8px;margin-top:8px"><i style="width:${(prog*100).toFixed(0)}%"></i></div><div class="n" style="display:flex;justify-content:space-between"><span>$90k fail</span><span>$110k pass</span></div></div>
+   <div class="kpi"><div class="l">Position</div><div class="v" style="font-size:22px">${inn?"In SPY":"Cash"}</div><div class="n">${inn?`since ${dd(a.entry_date)} at $${a.entry.toFixed(2)}`:"waiting for a signal"}</div></div>
+   <div class="kpi"><div class="l">Trades</div><div class="v">${tr.length}</div><div class="n">${tr.length?`${wins} won, ${tr.length-wins} lost`:"none yet"}</div></div></div>
+  <div class="vwhy" style="margin-top:12px"><b>Signal (${dd(a.now.date)} close):</b> ${b.sig(a,a.now,inn)}</div>
+  <div class="grid2" style="margin-top:12px"><div><h2 style="font-size:15px">Balance vs. challenge lines</h2><div class="chart" id="ppc-${k}"></div></div>
+  <div><h2 style="font-size:15px">Trades</h2><div class="scroll"><table class="hist">${"<tr><th>Bought</th><th>Sold</th><th>Return</th><th>Profit</th></tr>"+(tr.length?tr.slice().reverse().slice(0,8).map(t=>`<tr><td>${dd(t.in)} $${t.entry}</td><td>${dd(t.out)} $${t.exit}</td><td class="${t.ret>=0?"ok":"no"}">${pct(t.ret,2)}</td><td class="${t.pnl>=0?"ok":"no"}">${t.pnl<0?"−":""}${usd(Math.abs(t.pnl))}</td></tr>`).join(""):'<tr><td colspan="4" class="muted">No completed trades yet.</td></tr>')}</table></div>
+  <ul class="rules" style="margin-top:10px">${b.rules.map(r=>`<li>${r}</li>`).join("")}</ul></div></div></section>`}).join("");
+ Object.keys(PPB).filter(k=>P[k]).forEach(k=>{const a=P[k],ch=document.getElementById("ppc-"+k);
+  if(a.hist.dates.length<2){ch.innerHTML='<p class="muted">The chart starts after the first trading day.</p>';return}
+  NAMES["pp_"+k]=PPB[k].n;VAR["pp_"+k]=PPB[k].c;NAMES.pp_tgt="Pass line ($110k)";VAR.pp_tgt="--good";NAMES.pp_fl="Fail line ($90k)";VAR.pp_fl="--bad";
+  const n=a.hist.dates.length;chart(ch,{i0:0,dt:a.hist.dates.map(d=>new Date(d+"T00:00:00")),v:{["pp_"+k]:a.hist.equity,pp_tgt:Array(n).fill(110000),pp_fl:Array(n).fill(90000)}},{h:220,fy:v=>"$"+Math.round(v/1e3)+"k",ft:usd})})}
+function botRender(){({etf:()=>{tabs();render();paperRender();fwdRender()},crypto:cryptoRender,orb:orbRender,fut:futRender,combo:comboRender,pop:popRender,prop:propRender,propp:proppRender,all:compareRender})[bot]()}
 function setBot(b,push=true){bot=b;document.querySelectorAll(".botv").forEach(e=>e.classList.toggle("on",e.id==="bot-"+b));
  document.getElementById("botTabs").innerHTML=BOTS.map(([k,n])=>`<button role="tab" data-b="${k}" aria-pressed="${k===b}">${n}</button>`).join("");
  if(push)history.replaceState(null,"","#"+(b==="etf"?"":b));botRender()}

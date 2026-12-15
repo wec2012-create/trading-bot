@@ -178,6 +178,7 @@ try:  # Prop-firm strategies: ten published short-term strategies (propbot/backt
                      "swing": _wk([k for k in kinds if kinds[k] == "swing"], "1994-01-01"), "zero": {"intraday": 0.28, "swing": 0.49}}
 except Exception as ex:
     print("prop strategies skipped:", ex)
+if os.path.exists("prop_paper.json"): D["propp"] = json.load(open("prop_paper.json"))  # simulated prop-challenge accounts
 POP_ADDED = "2026-12-14"  # the three popular strategies were added to the site on this date (forward record starts here)
 try:  # Popular strategies from the internet: backtests (popular/backtest.py) vs. SPY and the ETF bot
     Pq = pd.read_csv("popular_equity.csv", index_col=0, parse_dates=True)
