@@ -182,6 +182,12 @@ dividends reinvested; no taxes or leverage. A backtest is hypothetical: past res
 <div class="verdict" style="border-left-color:var(--bad)">Bottom line: at Alpaca-like costs (0.25% per trade) all six lose money. Most made money before costs, so it is the fees from trading this often that sink them. Treat these as an experiment, not something to fund.</div>
 <section class="card"><h2>Backtest: what trading costs do</h2><p class="sub" id="ffSub" style="margin-bottom:8px"></p><div class="scroll"><table id="ffTab"></table></div></section>
 <nav class="tabs" id="ffNav" style="margin-top:20px"></nav><div id="ffPage"></div>
+</div><div class="botv" id="bot-imp">
+<h2 style="margin:28px 0 0;font-size:20px">Improved bots</h2>
+<p class="sub">An attempt to improve the best strategy of every section, using ideas from published research. The plan was fixed before the first run: choose between ideas on the older "development" years only, then test the winner once on the "holdout" years it had never seen. The originals keep running unchanged.</p>
+<div class="verdict">Result: 2 of 8 improvements held up. Five looked better on the older years but did worse on years they had not seen, and one was worse from the start, so those six were thrown out.</div>
+<section class="card"><h2>All eight attempts</h2><p class="sub" style="margin-bottom:8px">Sharpe ratio (return per unit of risk, after costs): original → improved. Higher is better.</p><div class="scroll"><table id="imTab"></table></div></section>
+<nav class="tabs" id="imNav" style="margin-top:20px"></nav><div id="imPage"></div>
 </div><div class="botv" id="bot-all">
 <h2 style="margin:28px 0 0;font-size:20px">Compare all</h2>
 <p class="sub">Every paper account side by side, then the backtests of the four main bots.</p>
@@ -372,7 +378,7 @@ function futRender(){const F=D.fut,fk=document.getElementById("fK");if(!F){fk.in
   `<tr><td>${p.market} <span class="muted">${p.symbol}</span></td><td class="${p.qty>0?"ok":"no"}">${p.qty>0?"+":""}${p.qty}</td><td>${usd(Math.abs(p.notional))}</td><td>${pct(p.weight)}</td><td>${pct(p.target)}</td></tr>`).join(""):'<tr><td colspan="5" class="muted">No positions yet: the first trades happen after the next session.</td></tr>');
  document.getElementById("fOrd").innerHTML="<tr><th>Day</th><th>Trade</th><th>Market</th><th>Price</th></tr>"+(P.trades.length?P.trades.slice(0,25).map(t=>
   `<tr><td>${t.day}</td><td>${t.side.toUpperCase()} ${t.qty} ${t.symbol}</td><td>${t.market}</td><td>${t.price.toLocaleString(undefined,{maximumSignificantDigits:6})}</td></tr>`).join(""):'<tr><td colspan="4" class="muted">No trades yet.</td></tr>')}
-const BOTS=[["etf","ETF bot (v5)"],["crypto","Crypto bot"],["orb","Nasdaq opening-range"],["fut","Futures bot"],["combo","Combined (all four)"],["lib","Strategy library"],["prop","Prop-firm strategies"],["propp","Prop bots (paper)"],["fast","Fast bots"],["all","Compare all"]];let bot="etf",cmpWin=0,cmpHide=new Set();
+const BOTS=[["etf","ETF bot (v5)"],["crypto","Crypto bot"],["orb","Nasdaq opening-range"],["fut","Futures bot"],["combo","Combined (all four)"],["lib","Strategy library"],["prop","Prop-firm strategies"],["propp","Prop bots (paper)"],["fast","Fast bots"],["imp","Improved bots"],["all","Compare all"]];let bot="etf",cmpWin=0,cmpHide=new Set();
 function fwdRender(){const F=D.fwd,v=document.getElementById("fwdV");
  if(!F){v.innerHTML='<p class="muted">The tracker fills in once the paper account data is available.</p>';return}
  const dd=x=>fmtD(new Date(x+"T00:00:00")),L={pass:"✓ Pass",warn:"! Check",fail:"✕ Problem",pending:"… Waiting"};
@@ -597,7 +603,7 @@ function proppRender(){const P=D.propp,el=document.getElementById("ppSecs");if(!
   if(a.hist.dates.length<2){ch.innerHTML='<p class="muted">The chart starts after the first trading day.</p>';return}
   NAMES["pp_"+k]=PPB[k].n;VAR["pp_"+k]=PPB[k].c;NAMES.pp_tgt="Pass line ($110k)";VAR.pp_tgt="--good";NAMES.pp_fl="Fail line ($90k)";VAR.pp_fl="--bad";
   const n=a.hist.dates.length;chart(ch,{i0:0,dt:a.hist.dates.map(d=>new Date(d+"T00:00:00")),v:{["pp_"+k]:a.hist.equity,pp_tgt:Array(n).fill(110000),pp_fl:Array(n).fill(90000)}},{h:220,fy:v=>"$"+Math.round(v/1e3)+"k",ft:usd})})}
-function botRender(){({etf:()=>{tabs();render();paperRender();fwdRender()},crypto:cryptoRender,orb:orbRender,fut:futRender,combo:comboRender,lib:libRender,prop:propRender,propp:proppRender,fast:fastRender,all:compareRender})[bot]()}
+function botRender(){({etf:()=>{tabs();render();paperRender();fwdRender()},crypto:cryptoRender,orb:orbRender,fut:futRender,combo:comboRender,lib:libRender,prop:propRender,propp:proppRender,fast:fastRender,imp:impRender,all:compareRender})[bot]()}
 function setBot(b,push=true){bot=b;document.querySelectorAll(".botv").forEach(e=>e.classList.toggle("on",e.id==="bot-"+b));
  document.getElementById("botTabs").innerHTML=BOTS.map(([k,n])=>`<button role="tab" data-b="${k}" aria-pressed="${k===b}">${n}</button>`).join("");
  if(push)history.replaceState(null,"","#"+(b==="etf"?"":b));botRender()}
@@ -651,8 +657,30 @@ function fastRender(){const F=D.fast,P=D.fastp||{},pg=document.getElementById("f
  const fy=v=>v>=1e6?"$"+(v/1e6).toFixed(1)+"M":"$"+(v/1e3).toFixed(v<1e4?1:0)+"k";
  chart(document.getElementById("ffChart"),{i0:0,dt,v:{ffn:s.net,ffg:s.gross,ffb:F.btc}},{log:true,h:320,fy,ft:usd});
  if(a&&a.hist.dates.length>1)chart(document.getElementById("ffPC"),{i0:0,dt:a.hist.dates.map(d=>new Date(d+"T00:00:00")),v:{ffn:a.hist.equity,ffg:a.hist.gross,ffb:a.hist.btc}},{h:220,fy:v=>"$"+(v/1e3).toFixed(1)+"k",ft:usd})}
+const IMT={library:["Permanent Portfolio","Size by risk and drop assets below their 10-month average"],prop:["RSI(2)","Three dip-buying rules on four index funds, sized by volatility"],fast:["EMA crossover (fast bot)","Four speeds vote, slower exits, Bitcoin trend filter, sized by volatility"],crypto:["Crypto bot","Nine breakout speeds with a trailing stop"],futures:["Futures bot","Add breakout signals and skip tiny trades"],orb:["Nasdaq opening-range","Stop limit of 1% of the price instead of 100 points"],etf:["ETF bot (v5)","Scale down when markets get wild"],combined:["Combined bot","Give calmer bots more money"]};
+const IMP={fast:{n:"Improved EMA crossover",o:"Original EMA crossover",p:"pfast",base:1e5,rules:["Same eight coins and hourly prices as the original.","Four EMA pairs vote (20/50, 40/100, 80/200, 160/400 hours). Buy at 3 of 4 votes, sell at 1 of 4. The gap stops it flipping back and forth.","Only holds coins while Bitcoin is above its 200-day average.","Wilder coins get less money: each slot is sized to 50% yearly volatility when it is bought."],
+  take:"The biggest win: trading about once a day instead of every 6 to 7 hours saves most of the fees, and the Bitcoin filter keeps it out of crashes. It is no longer really a fast bot. It can still fall hard: −37% at worst in the holdout years, and about −18% in 2025."},
+ fut:{n:"Improved futures bot",o:"Original futures bot",p:"pfut",base:1e6,rules:["Same 40 markets, risk targets and weekly schedule as the original.","The trend half now averages the original moving-average signal with a breakout signal: where the price sits in its range over 20 to 320 days (Robert Carver).","Skips trades too small to matter: it only trades back to the edge of a band around its target."],
+  take:"A small improvement: about 0.4 points more return a year in the holdout years with similar drops. It was ahead in 77% of resampled histories, so luck could still explain it. The live accounts will help tell."}};
+let impSel="fast";
+function impRender(){const M=D.imp,pg=document.getElementById("imPage");if(!M){pg.innerHTML='<p class="muted">Data not available.</p>';return}
+ const dd=x=>fmtD(new Date(x+"T00:00:00")),sg=v=>v>=0?"ok":"no",lst=x=>x[x.length-1],f2=v=>(v<0?"−":"")+Math.abs(v).toFixed(2),ar=(s,b)=>`<td>${f2(s.original.sh)} → <b>${f2(s[b].sh)}</b></td>`;
+ document.getElementById("imTab").innerHTML='<tr><th>Strategy</th><th style="text-align:left">Best idea</th><th>Development years</th><th>Holdout years</th><th>Holdout from</th><th>Result</th></tr>'+Object.entries(M.tests).sort((a,b)=>b[1].ok-a[1].ok).map(([k,t])=>`<tr><td>${IMT[k][0]}</td><td style="text-align:left">${IMT[k][1]}</td>${ar(t.dev,t.best)}${t.hold?ar(t.hold,t.best):'<td class="muted">not needed</td>'}<td>${t.holdout_from.slice(0,4)}</td><td><span class="st ${t.ok?"pass":"fail"}">${t.ok?"Kept":"Rejected"}</span></td></tr>`).join("");
+ const nav=document.getElementById("imNav");nav.innerHTML=Object.keys(IMP).map(k=>`<button data-k="${k}" aria-pressed="${k===impSel}">${IMP[k].n}</button>`).join("");nav.onclick=e=>{const t=e.target.closest("button");if(t){impSel=t.dataset.k;impRender()}};
+ const L=IMP[impSel],B=M[impSel],fast=impSel==="fast",raw=M[L.p],a=fast?raw&&raw.ema:raw;Object.assign(NAMES,{imi:"Improved",imo:"Original"});Object.assign(VAR,{imi:"--s1",imo:"--s2"});
+ const leg=["imi","imo"].map(k=>`<span class="badge"><span class="sw" style="background:${col(k)}"></span>${NAMES[k]}</span>`).join(" ");let pap="";
+ if(a){const eq=a.hist.equity.length?lst(a.hist.equity):L.base,ret=eq/L.base-1,hold=fast?Object.keys(a.pos).join(", ")||"Cash":(a.positions.length?a.positions.length+" markets":"Starts at the next close"),tr=a.trades.length;
+  const o=fast?(D.fastp||{}).ema:D.fut&&D.fut.paper,oe=o&&o.hist.equity.length?lst(o.hist.equity)/L.base-1:null;
+  const rows=fast?a.trades.slice(-10).reverse().map(t=>[new Date(t.t.replace(" ","T")+":00Z").toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric"}),t.side.toUpperCase()+" "+t.coin,usd(t.value)]):a.trades.slice(0,10).map(t=>[dd(t.day),t.side.toUpperCase()+" "+t.qty+" "+t.market,""]);
+  pap=`<section class="card"><div class="row"><h2>Paper account (simulated)</h2><small>Started ${dd(a.start)}</small></div><p class="sub">${usd(L.base)} of pretend money, the same size and costs as the original's account.</p>
+  <div class="kpis"><div class="kpi"><div class="l">Balance</div><div class="v">${usd(eq)}</div></div><div class="kpi"><div class="l">Since start</div><div class="v ${Math.abs(ret)<5e-5?"":sg(ret)}">${pct(ret,2)}</div><div class="n">Original's account: ${oe==null?"—":pct(oe,2)}, since ${o?dd(o.start):"—"}</div></div><div class="kpi"><div class="l">Holding</div><div class="v" style="font-size:20px">${hold}</div></div></div>
+  <h2 style="font-size:15px;margin-top:14px">Recent trades</h2>${tr?`<div class="scroll"><table class="hist">${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</table></div>`:`<p class="muted">No trades yet.${fast?" It stays in cash until Bitcoin is back above its 200-day average.":""}</p>`}</section>`}
+ pg.innerHTML=`${pap}<section class="card"><h2>What changed</h2><ul class="rules">${L.rules.map(r=>`<li>${r}</li>`).join("")}</ul><div class="vwhy" style="margin-top:12px"><b>Verdict:</b> ${L.take}</div></section>
+ <section class="card"><div class="row"><h2>Backtest: growth of $100,000</h2><small>${dd(B.dates[0])} – ${dd(lst(B.dates))} · log scale · after costs · holdout starts ${dd(B.hold)}</small></div><div class="legend">${leg}</div><div class="chart" id="imChart"></div>
+ <div class="scroll" style="margin-top:12px"><table><tr><th>Period</th><th>Improved, per year</th><th>Original, per year</th><th>Improved, worst drop</th><th>Original, worst drop</th></tr>${B.w.map(([n,w])=>`<tr><td>${n}</td><td class="${sg(w.i.cagr)}">${pct(w.i.cagr)}</td><td class="${sg(w.o.cagr)}">${pct(w.o.cagr)}</td><td>${pct(w.i.dd)}</td><td>${pct(w.o.dd)}</td></tr>`).join("")}</table></div>${B.every?`<p class="sub" style="margin-top:8px">A trade every ${B.every.i.toFixed(0)} hours on average, against every ${B.every.o} hours for the original.</p>`:""}</section>`;
+ chart(document.getElementById("imChart"),{i0:0,dt:B.dates.map(d=>new Date(d+"T00:00:00")),v:{imi:B.i,imo:B.o}},{log:true,h:320,fy:v=>v>=1e6?"$"+(v/1e6).toFixed(1)+"M":"$"+(v/1e3).toFixed(0)+"k",ft:usd})}
 const cmpPHide=new Set();let cmpPPin="";
-function cmpPChartRender(R,spyPts){const el=document.getElementById("cmpPChart"),G=["Main bots","Prop bots","Strategy library","SPY","Fast bots"],C=["--s1","--s2","--s4","--s3","--s5"].map(css);
+function cmpPChartRender(R,spyPts){const el=document.getElementById("cmpPChart"),G=["Main bots","Prop bots","Strategy library","SPY","Fast bots","Improved bots"],C=["--s1","--s2","--s4","--s3","--s5","--s6"].map(css);
  const all=R.map(x=>({id:x.id,n:x.n,g:x.g,pts:x.pts}));if(spyPts.length)all.push({id:"SPY",n:"SPY",g:3,pts:spyPts});
  const redo=()=>cmpPChartRender(R,spyPts),A=all.filter(x=>!cmpPHide.has(x.g));if(cmpPPin&&!A.some(x=>x.id===cmpPPin))cmpPPin="";
  const lg=document.getElementById("cmpPLeg");lg.innerHTML=G.map((n,i)=>{const c=all.filter(x=>x.g===i).length;return c?`<button data-g="${i}" aria-pressed="${!cmpPHide.has(i)}"><span class="sw" style="background:${i===3?`repeating-linear-gradient(90deg,${C[3]} 0 5px,transparent 5px 8px)`:C[i]}"></span>${n}${i!==3?" ("+c+")":""}</button>`:""}).join("");
@@ -697,6 +725,7 @@ function cmpPaperRender(){const last=a=>a[a.length-1],R=[],P=D.paper,L=D.libp||{
  const pp=D.propp||{};Object.keys(PPB).forEach(k=>{const a=pp[k];if(a)add(1,PPB[k].n,"propp",a.start,1e5,a.equity,a.hist,a.updated,a.lev+"x size, "+a.status)});
  Object.keys(LIB).forEach(k=>{const a=L[k];if(a)add(2,LIB[k].name,"lib:"+k,a.start,1e5,last(a.hist.equity),a.hist,a.updated,"")});
  Object.keys(FAST).forEach(k=>{const a=(D.fastp||{})[k];if(a)add(4,FAST[k].n,"fast:"+k,a.start,1e5,last(a.hist.equity),a.hist,a.updated,"")});
+ const IM=D.imp||{};[["fast",IM.pfast&&IM.pfast.ema],["fut",IM.pfut]].forEach(([k,a])=>{if(!a)return;const b=IMP[k].base,h=a.hist.dates.length?a.hist:{dates:[a.start],equity:[b]};add(5,IMP[k].n,"imp:"+k,a.start,b,last(h.equity),h,a.updated,"")});
  // one SPY line from the earliest start: the older series first, then the newer one chained on
  if(R.length){const d0=R.map(x=>x.start).sort()[0],S=src.length>1&&src[1][0][0]<src[0][0][0]?[src[1],src[0]]:src.slice(0,1),o=[];
   if(S.length){const A=S[0],B=S[1];A[0].forEach((d,i)=>{if(d>=d0&&(!B||d<B[0][0])&&A[1][i]!=null)o.push([d,A[1][i]])});
@@ -707,11 +736,11 @@ function cmpPaperRender(){const last=a=>a[a.length-1],R=[],P=D.paper,L=D.libp||{
  const up=R.filter(x=>x.r>5e-5).length,dn=R.filter(x=>x.r<-5e-5).length,bt=R.filter(x=>x.s!=null&&x.r>x.s+5e-5).length;
  document.getElementById("cmpPSum").textContent=`${R.length} accounts: ${up} up, ${dn} down, ${R.length-up-dn} flat. ${bt} ahead of SPY over their own dates. Click a name to open its page.`;
  const row=x=>`<tr><td><a href="#" data-to="${x.to}" style="color:inherit">${x.n}</a>${x.note?`<br><small>${x.note}</small>`:""}</td><td>${fmtD(new Date(x.start+"T00:00:00"))}</td><td>${usd(x.eq)}</td><td class="${x.r>5e-5?"ok":x.r<-5e-5?"no":""}">${pct(x.r,2)}</td><td>${x.s==null?"—":pct(x.s,2)}</td><td>${ago(x.upd)}</td></tr>`;
- const G=["Main bots","Prop bots","Strategy library","","Fast bots"],tb=document.getElementById("cmpPaper");
+ const G=["Main bots","Prop bots","Strategy library","","Fast bots","Improved bots"],tb=document.getElementById("cmpPaper");
  tb.innerHTML="<tr><th>Account</th><th>Started</th><th>Balance</th><th>Return since start</th><th>SPY, same dates</th><th>Updated</th></tr>"+(!R.length?'<tr><td colspan="6" class="muted">No paper data yet.</td></tr>':cmpSort==="best"?[...R].sort((a,b)=>b.r-a.r).map(row).join(""):
   G.map((n,i)=>{const q=R.filter(x=>x.g===i);return q.length?`<tr><td colspan="6" class="muted" style="text-align:left;padding-top:16px"><b>${n}</b></td></tr>`+q.map(row).join(""):""}).join(""))+
   '<tr><td colspan="6" class="muted" style="text-align:left;white-space:normal">Only the ETF bot uses the Alpaca paper account; the rest are simulated. The library’s RSI(2) page uses the prop bot’s RSI(2) account, so it is listed once. Start dates and risk levels differ, so give these a few months before reading much into the ranking.</td></tr>';
- tb.onclick=e=>{const a=e.target.closest("a[data-to]");if(!a)return;e.preventDefault();const[b,k]=a.dataset.to.split(":");if(b==="fast")fastSel=k;else if(k){libSel=k;libWin=0}setBot(b);scrollTo(0,0)}}
+ tb.onclick=e=>{const a=e.target.closest("a[data-to]");if(!a)return;e.preventDefault();const[b,k]=a.dataset.to.split(":");if(b==="fast")fastSel=k;else if(b==="imp")impSel=k;else if(k){libSel=k;libWin=0}setBot(b);scrollTo(0,0)}}
 function compareRender(){cmpPaperRender();const C=D.cmp;if(!C){document.getElementById("cmpTab").innerHTML='<tr><td class="muted">Comparison data not available.</td></tr>';return}
  Object.assign(NAMES,{cmp_etf:"ETF bot (v5)",cmp_crypto:"Crypto bot",cmp_orb:"Nasdaq opening-range",cmp_fut:"Futures bot",cmp_all:"Combined bot (all four)",SPY:"SPY buy & hold"});
  Object.assign(VAR,{cmp_etf:"--s1",cmp_crypto:"--s4",cmp_orb:"--s2",cmp_fut:"--s6",cmp_all:"--s5",SPY:"--s3"});

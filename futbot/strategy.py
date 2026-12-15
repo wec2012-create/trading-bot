@@ -48,12 +48,25 @@ def forecast(r):
     return f.clip(-20, 20)
 
 
-def trend_weights(r):
-    live = vol(r).notna() & forecast(r).notna()
+def forecast_improved(r):
+    """Improved bot (improved/test.py, U3): average of EWMAC and Carver's breakout rule (20-320 day ranges), capped at +/-20."""
+    p = (1 + r.fillna(0)).cumprod().where(r.notna().cumsum() > 0); f = 0
+    for n, k in ((20, .67), (40, .70), (80, .73), (160, .74), (320, .74)):
+        hi, lo = p.rolling(n).max(), p.rolling(n).min()
+        f = f + (40 * (p - (hi + lo) / 2) / (hi - lo)).ewm(span=n // 4, min_periods=n // 4).mean() * k / 5
+    return ((forecast(r) + f.clip(-20, 20)) / 2).clip(-20, 20)
+
+
+BUFFER = 0.10 * 0.02  # improved bot: no trade within this much of the target, divided by the market's volatility
+
+
+def trend_weights(r, fc=None):
+    fc = fc or forecast
+    live = vol(r).notna() & fc(r).notna()
     cls = pd.Series(CLASS)
     w = pd.DataFrame(0.0, index=r.index, columns=r.columns)
     n_cls = sum(live[cls[cls == c].index].any(axis=1).astype(int) for c in cls.unique()).replace(0, np.nan)
-    f, v = forecast(r), vol(r)
+    f, v = fc(r), vol(r)
     for c in cls.unique():
         m = cls[cls == c].index
         n_in = live[m].sum(axis=1).replace(0, np.nan)
@@ -77,8 +90,8 @@ def scale_to_vol(w, r, target):
     return w.mul((target / rv).clip(upper=20).fillna(0), axis=0)
 
 
-def target_weights(r):
-    a = scale_to_vol(trend_weights(r), r, SLEEVE_VOL)
+def target_weights(r, fc=None):
+    a = scale_to_vol(trend_weights(r, fc), r, SLEEVE_VOL)
     b = scale_to_vol(rp_weights(r), r, SLEEVE_VOL)
     w = scale_to_vol(0.5 * a + 0.5 * b, r, TARGET_VOL)
     g = w.abs().sum(axis=1); w = w.mul((GROSS_CAP / g).clip(upper=1).fillna(0), axis=0)

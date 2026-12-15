@@ -93,7 +93,7 @@ def run(a, hours, opens, closes, tgt, cost, log=None):
     cols = list(closes.columns); O, C, T = opens.values, closes.values, tgt.reindex(hours, method="ffill").reindex(columns=cols).values
     cash, u, eq = a["cash"], np.array([a["pos"].get(c, 0.0) for c in cols]), np.zeros(len(hours))
     for i in range(len(hours)):
-        o, t = O[i], T[i]; sells = (u > 0) & (t == 0) & ~np.isnan(o); buys = (u == 0) & (t == 1) & ~np.isnan(o)
+        o, t = O[i], T[i]; sells = (u > 0) & (t == 0) & ~np.isnan(o); buys = (u == 0) & (t > 0) & ~np.isnan(o)
         if sells.any():
             for j in np.flatnonzero(sells):
                 v = u[j] * o[j]; cash += v * (1 - cost); u[j] = 0.0
@@ -101,10 +101,23 @@ def run(a, hours, opens, closes, tgt, cost, log=None):
         if buys.any():
             tot = cash + np.nansum(u * o)
             for j in np.flatnonzero(buys):
-                v = min(tot / len(cols), cash / (1 + cost))
+                v = min(tot / len(cols) * t[j], cash / (1 + cost))  # t = size of the slot (1 = an eighth of the account)
                 if v <= 0: continue
                 cash -= v * (1 + cost); u[j] = v / o[j]
                 if log: log(hours[i], cols[j], "buy", v, o[j])
         eq[i] = cash + np.nansum(u * C[i])
     a["cash"] = float(cash); a["pos"] = {c: float(x) for c, x in zip(cols, u) if x > 0}
     return pd.Series(eq, hours)
+
+
+def improved(H):
+    """The improved EMA bot (improved/test.py, F4). Four EMA speeds vote; in at 3 of 4, out at 1 of 4; only while BTC is above its
+    200-day average; each slot is sized at entry to 50%/yr volatility (at most 1.5 slots). Needs 200+ days of hourly bars."""
+    C = pd.DataFrame({c: d.Close for c, d in H.items()}).resample("h").last().ffill(); R = C.pct_change(fill_method=None)
+    e = lambda n: C.ewm(span=n, adjust=False).mean()
+    v = sum((e(a) > e(b)).where(C.notna()).astype(float) for a, b in ((20, 50), (40, 100), (80, 200), (160, 400))) / 4
+    hy = v * np.nan; hy[v >= .75] = 1.0; hy[v <= .25] = 0.0; hy = hy.ffill().fillna(0)
+    on = hy.mul((C.BTC > C.BTC.rolling(4800, min_periods=2400).mean()).astype(float), axis=0)
+    size = (.5 / (R.ewm(span=720, min_periods=240).std() * 8760 ** .5)).clip(upper=1.5)
+    size = size.where((on > 0) & (on.shift(1).fillna(0) == 0)).ffill(); t = (on * size).fillna(0)
+    t.index = t.index + pd.Timedelta(hours=1); return t  # known at the bar's close = the next hour's open

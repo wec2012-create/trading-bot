@@ -20,11 +20,11 @@ def load_px():
     return px[px.index.dayofweek < 5].dropna(how="all")
 
 
-def main():
+def main(STATE=STATE, improved=False):
     now = pd.Timestamp.now(tz="UTC")
     px = load_px()
     px = px[[now >= d.tz_localize("UTC") + pd.Timedelta(hours=22, minutes=30) for d in px.index]]  # settled days only
-    r, _ = fs.returns(px); w, _, _ = fs.target_weights(r)
+    r, _ = fs.returns(px); w, _, _ = fs.target_weights(r, fs.forecast_improved if improved else None); vol = fs.vol(r)
     irx = yf.Ticker("^IRX").history(period="1mo")["Close"]; rf_d = float(irx.iloc[-1]) / 100 / 252
     S = json.load(open(STATE)) if os.path.exists(STATE) else {
         "start": f"{(now.tz_convert('America/New_York') + pd.Timedelta(days=1)).normalize():%Y-%m-%d}",
@@ -40,8 +40,10 @@ def main():
             for s in MARKETS:
                 p = px.at[d, s]; tgt = w.at[d, s] if d in w.index else 0.0
                 if not (p > 0) or np.isnan(tgt): continue
-                n = int(round(tgt * S["equity"] / (p * MARKETS[s][4])))
                 old = S["pos"].get(s, 0)
+                if improved and tgt and vol.at[d, s] > 0:  # only trade to the edge of the buffer around the target
+                    b = fs.BUFFER / vol.at[d, s]; tgt = min(max(old * p * MARKETS[s][4] / S["equity"], tgt - b), tgt + b)
+                n = int(round(tgt * S["equity"] / (p * MARKETS[s][4])))
                 if n: new[s] = n
                 if n != old:
                     cost += abs(n - old) * p * MARKETS[s][4] * fs.COST
@@ -60,8 +62,8 @@ def main():
                        "target": S.get("targets", {}).get(s, 0)} for s, n in sorted(S["pos"].items())]
     S["updated"] = now.isoformat(timespec="seconds"); S["equity"] = round(S["equity"], 2)
     json.dump(S, open(STATE, "w"), indent=1)
-    print(f"futures paper: equity ${S['equity']:,.2f}, {len(S['pos'])} positions, {len(days)} new day(s)")
+    print(f"futures paper{' (improved)' if improved else ''}: equity ${S['equity']:,.2f}, {len(S['pos'])} positions, {len(days)} new day(s)")
 
 
 if __name__ == "__main__":
-    main()
+    main("futbot_improved_paper.json", True) if "--improved" in sys.argv else main()
