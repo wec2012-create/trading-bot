@@ -1,347 +1,646 @@
 {
  "gem": {
   "start": "2026-12-14",
-  "last": "2026-12-14",
-  "cash": 100000.0,
-  "hold": {},
-  "trades": [],
-  "spy": 100000.0,
+  "last": "2026-12-15",
+  "cash": 0.0,
+  "hold": {
+   "EFA": 99966.94390600258
+  },
+  "trades": [
+   {
+    "date": "2026-12-15",
+    "side": "buy",
+    "symbol": "EFA",
+    "value": 100016.95,
+    "price": 95.82,
+    "why": "first buy"
+   }
+  ],
+  "spy": 98729.62369777502,
   "hist": {
    "dates": [
-    "2026-12-14"
+    "2026-12-14",
+    "2026-12-15"
    ],
    "equity": [
-    100000.0
+    100000.0,
+    99966.94
    ],
    "spy": [
-    100000.0
+    100000.0,
+    98729.62
    ]
   },
-  "price": {},
-  "updated": "2026-12-15T21:12:22+00:00",
-  "n": 0,
-  "plan": "Buys EFA at the next close."
+  "price": {
+   "EFA": 95.82
+  },
+  "updated": "2026-12-15T21:50:35+00:00",
+  "n": 1,
+  "plan": "Checks its pick again at month-end and switches only if it changed."
  },
  "hfea": {
   "start": "2026-12-14",
-  "last": "2026-12-14",
-  "cash": 100000.0,
-  "hold": {},
-  "trades": [],
-  "spy": 100000.0,
+  "last": "2026-12-15",
+  "cash": -1.4551915228366852e-11,
+  "hold": {
+   "UPRO": 54981.81914830142,
+   "TMF": 44985.12475770116
+  },
+  "trades": [
+   {
+    "date": "2026-12-15",
+    "side": "buy",
+    "symbol": "TMF",
+    "value": 45007.63,
+    "price": 30.56,
+    "why": "first buy"
+   },
+   {
+    "date": "2026-12-15",
+    "side": "buy",
+    "symbol": "UPRO",
+    "value": 55009.32,
+    "price": 102.36,
+    "why": "first buy"
+   }
+  ],
+  "spy": 98729.62369777502,
   "hist": {
    "dates": [
-    "2026-12-14"
+    "2026-12-14",
+    "2026-12-15"
    ],
    "equity": [
-    100000.0
+    100000.0,
+    99966.94
    ],
    "spy": [
-    100000.0
+    100000.0,
+    98729.62
    ]
   },
-  "price": {},
-  "updated": "2026-12-15T21:12:22+00:00",
-  "n": 0,
-  "plan": "Buys 55% UPRO / 45% TMF at the next close."
+  "price": {
+   "UPRO": 102.36,
+   "TMF": 30.56
+  },
+  "updated": "2026-12-15T21:50:35+00:00",
+  "n": 2,
+  "plan": "Rebalances to 55/45 at the first close of next quarter."
  },
  "lrr": {
   "start": "2026-12-14",
-  "last": "2026-12-14",
-  "cash": 100000.0,
+  "last": "2026-12-15",
+  "cash": 100016.95238219367,
   "hold": {},
   "trades": [],
-  "spy": 100000.0,
+  "spy": 98729.62369777502,
   "hist": {
    "dates": [
-    "2026-12-14"
+    "2026-12-14",
+    "2026-12-15"
    ],
    "equity": [
-    100000.0
+    100000.0,
+    100016.95
    ],
    "spy": [
-    100000.0
+    100000.0,
+    98729.62
    ]
   },
   "n": 0,
   "price": {},
-  "plan": "SPY $697.43 vs. its 200-day average $733.32. Stays in T-bills until SPY closes above it.",
-  "updated": "2026-12-15T21:12:22+00:00"
+  "plan": "SPY $688.57 vs. its 200-day average $733.36. Stays in T-bills until SPY closes above it.",
+  "updated": "2026-12-15T21:50:35+00:00"
  },
  "permanent": {
   "start": "2026-12-14",
-  "last": "2026-12-14",
-  "cash": 100000.0,
-  "hold": {},
-  "trades": [],
-  "spy": 100000.0,
+  "last": "2026-12-15",
+  "cash": 24994.86150626259,
+  "hold": {
+   "SPY": 24994.861506262587,
+   "TLT": 24994.861506262587,
+   "GLD": 24994.861506262587
+  },
+  "trades": [
+   {
+    "date": "2026-12-15",
+    "side": "buy",
+    "symbol": "SPY",
+    "value": 25004.24,
+    "price": 688.57,
+    "why": "first buy"
+   },
+   {
+    "date": "2026-12-15",
+    "side": "buy",
+    "symbol": "TLT",
+    "value": 25004.24,
+    "price": 82.33,
+    "why": "first buy"
+   },
+   {
+    "date": "2026-12-15",
+    "side": "buy",
+    "symbol": "GLD",
+    "value": 25004.24,
+    "price": 339.13,
+    "why": "first buy"
+   }
+  ],
+  "spy": 98729.62369777502,
   "hist": {
    "dates": [
-    "2026-12-14"
+    "2026-12-14",
+    "2026-12-15"
    ],
    "equity": [
-    100000.0
+    100000.0,
+    99979.45
    ],
    "spy": [
-    100000.0
+    100000.0,
+    98729.62
    ]
   },
-  "n": 0,
-  "price": {},
-  "plan": "Buys 25% SPY / 25% TLT / 25% GLD / 25% T-bills at the next close.",
-  "updated": "2026-12-15T21:12:22+00:00"
+  "n": 3,
+  "price": {
+   "SPY": 688.57,
+   "TLT": 82.33,
+   "GLD": 339.13
+  },
+  "plan": "Rebalances to 25% SPY / 25% TLT / 25% GLD / 25% T-bills at the first close of next year.",
+  "updated": "2026-12-15T21:50:35+00:00"
  },
  "allweather": {
   "start": "2026-12-14",
-  "last": "2026-12-14",
-  "cash": 100000.0,
-  "hold": {},
-  "trades": [],
-  "spy": 100000.0,
+  "last": "2026-12-15",
+  "cash": 0.0,
+  "hold": {
+   "VTI": 29990.083171800772,
+   "TLT": 39986.77756240103,
+   "IEF": 14995.041585900386,
+   "GLD": 7497.520792950193,
+   "DBC": 7497.520792950193
+  },
+  "trades": [
+   {
+    "date": "2026-12-15",
+    "side": "buy",
+    "symbol": "GLD",
+    "value": 7501.27,
+    "price": 339.13,
+    "why": "first buy"
+   },
+   {
+    "date": "2026-12-15",
+    "side": "buy",
+    "symbol": "DBC",
+    "value": 7501.27,
+    "price": 28.4,
+    "why": "first buy"
+   },
+   {
+    "date": "2026-12-15",
+    "side": "buy",
+    "symbol": "IEF",
+    "value": 15002.54,
+    "price": 92.17,
+    "why": "first buy"
+   },
+   {
+    "date": "2026-12-15",
+    "side": "buy",
+    "symbol": "VTI",
+    "value": 30005.09,
+    "price": 340.26,
+    "why": "first buy"
+   },
+   {
+    "date": "2026-12-15",
+    "side": "buy",
+    "symbol": "TLT",
+    "value": 40006.78,
+    "price": 82.33,
+    "why": "first buy"
+   }
+  ],
+  "spy": 98729.62369777502,
   "hist": {
    "dates": [
-    "2026-12-14"
+    "2026-12-14",
+    "2026-12-15"
    ],
    "equity": [
-    100000.0
+    100000.0,
+    99966.94
    ],
    "spy": [
-    100000.0
+    100000.0,
+    98729.62
    ]
   },
-  "n": 0,
-  "price": {},
-  "plan": "Buys 30% VTI / 40% TLT / 15% IEF / 7.5% GLD / 7.5% DBC at the next close.",
-  "updated": "2026-12-15T21:12:22+00:00"
+  "n": 5,
+  "price": {
+   "VTI": 340.26,
+   "TLT": 82.33,
+   "IEF": 92.17,
+   "GLD": 339.13,
+   "DBC": 28.4
+  },
+  "plan": "Rebalances to 30% VTI / 40% TLT / 15% IEF / 7.5% GLD / 7.5% DBC at the first close of next year.",
+  "updated": "2026-12-15T21:50:35+00:00"
  },
  "halloween": {
   "start": "2026-12-14",
-  "last": "2026-12-14",
-  "cash": 100000.0,
-  "hold": {},
-  "trades": [],
-  "spy": 100000.0,
+  "last": "2026-12-15",
+  "cash": 0.0,
+  "hold": {
+   "SPY": 99966.94390600258
+  },
+  "trades": [
+   {
+    "date": "2026-12-15",
+    "side": "buy",
+    "symbol": "SPY",
+    "value": 100016.95,
+    "price": 688.57,
+    "why": "first buy"
+   }
+  ],
+  "spy": 98729.62369777502,
   "hist": {
    "dates": [
-    "2026-12-14"
+    "2026-12-14",
+    "2026-12-15"
    ],
    "equity": [
-    100000.0
+    100000.0,
+    99966.94
    ],
    "spy": [
-    100000.0
+    100000.0,
+    98729.62
    ]
   },
-  "n": 0,
-  "price": {},
-  "plan": "Buys SPY at the next close (November-April half).",
-  "updated": "2026-12-15T21:12:22+00:00"
+  "n": 1,
+  "price": {
+   "SPY": 688.57
+  },
+  "plan": "Holds SPY until the last close of April.",
+  "updated": "2026-12-15T21:50:35+00:00"
  },
  "shortvol": {
   "start": "2026-12-14",
-  "last": "2026-12-14",
-  "cash": 100000.0,
-  "hold": {},
-  "trades": [],
-  "spy": 100000.0,
+  "last": "2026-12-15",
+  "cash": 0.0,
+  "hold": {
+   "SVXY": 99916.93542981148
+  },
+  "trades": [
+   {
+    "date": "2026-12-15",
+    "side": "buy",
+    "symbol": "SVXY",
+    "value": 100016.95,
+    "price": 50.32,
+    "why": "first buy"
+   }
+  ],
+  "spy": 98729.62369777502,
   "hist": {
    "dates": [
-    "2026-12-14"
+    "2026-12-14",
+    "2026-12-15"
    ],
    "equity": [
-    100000.0
+    100000.0,
+    99916.94
    ],
    "spy": [
-    100000.0
+    100000.0,
+    98729.62
    ]
   },
-  "n": 0,
-  "price": {},
-  "plan": "VIX 24.6 vs. 3-month VIX 25.1. Buys SVXY at the next close.",
-  "updated": "2026-12-15T21:12:22+00:00"
+  "n": 1,
+  "price": {
+   "SVXY": 50.32
+  },
+  "plan": "VIX 25.4 vs. 3-month VIX 25.8. Holds SVXY while the VIX is the lower one.",
+  "updated": "2026-12-15T21:50:35+00:00"
  },
  "putwrite": {
   "start": "2026-12-14",
-  "last": "2026-12-14",
-  "cash": 100000.0,
-  "hold": {},
-  "trades": [],
-  "spy": 100000.0,
+  "last": "2026-12-15",
+  "cash": 0.0,
+  "hold": {
+   "^PUT": 99966.94390600258
+  },
+  "trades": [
+   {
+    "date": "2026-12-15",
+    "side": "buy",
+    "symbol": "PUT",
+    "value": 100016.95,
+    "price": 3512.29,
+    "why": "first buy"
+   }
+  ],
+  "spy": 98729.62369777502,
   "hist": {
    "dates": [
-    "2026-12-14"
+    "2026-12-14",
+    "2026-12-15"
    ],
    "equity": [
-    100000.0
+    100000.0,
+    99966.94
    ],
    "spy": [
-    100000.0
+    100000.0,
+    98729.62
    ]
   },
-  "n": 0,
-  "price": {},
-  "plan": "Starts following the Cboe PutWrite index at the next close.",
-  "updated": "2026-12-15T21:12:22+00:00"
+  "n": 1,
+  "price": {
+   "^PUT": 3512.29
+  },
+  "plan": "Keeps following the index; the index itself sells new puts every month.",
+  "updated": "2026-12-15T21:50:35+00:00"
  },
  "pairs": {
   "start": "2026-12-14",
-  "last": "2026-12-14",
-  "cash": 100000.0,
+  "last": "2026-12-15",
+  "cash": 100016.95238219367,
   "hold": {},
   "trades": [],
-  "spy": 100000.0,
+  "spy": 98729.62369777502,
   "hist": {
    "dates": [
-    "2026-12-14"
+    "2026-12-14",
+    "2026-12-15"
    ],
    "equity": [
-    100000.0
+    100000.0,
+    100016.95
    ],
    "spy": [
-    100000.0
+    100000.0,
+    98729.62
    ]
   },
   "n": 0,
   "price": {},
-  "plan": "The Coke/Pepsi gap is +1.1 sigma from normal. Opens a trade when it passes 2 either way.",
-  "updated": "2026-12-15T21:12:22+00:00"
+  "plan": "The Coke/Pepsi gap is +1.2 sigma from normal. Opens a trade when it passes 2 either way.",
+  "updated": "2026-12-15T21:50:35+00:00"
  },
  "yieldcurve": {
   "start": "2026-12-14",
-  "last": "2026-12-14",
-  "cash": 100000.0,
-  "hold": {},
-  "trades": [],
-  "spy": 100000.0,
+  "last": "2026-12-15",
+  "cash": 0.0,
+  "hold": {
+   "SPY": 99966.94390600258
+  },
+  "trades": [
+   {
+    "date": "2026-12-15",
+    "side": "buy",
+    "symbol": "SPY",
+    "value": 100016.95,
+    "price": 688.57,
+    "why": "first buy"
+   }
+  ],
+  "spy": 98729.62369777502,
   "hist": {
    "dates": [
-    "2026-12-14"
+    "2026-12-14",
+    "2026-12-15"
    ],
    "equity": [
-    100000.0
+    100000.0,
+    99966.94
    ],
    "spy": [
-    100000.0
+    100000.0,
+    98729.62
    ]
   },
-  "n": 0,
-  "price": {},
-  "plan": "10-year yield minus 3-month: +0.60 points. Buys SPY at the next close.",
-  "updated": "2026-12-15T21:12:22+00:00"
+  "n": 1,
+  "price": {
+   "SPY": 688.57
+  },
+  "plan": "10-year yield minus 3-month: +0.57 points. Holds SPY while it is positive.",
+  "updated": "2026-12-15T21:50:35+00:00"
  },
  "smallvalue": {
   "start": "2026-12-14",
-  "last": "2026-12-14",
-  "cash": 100000.0,
-  "hold": {},
-  "trades": [],
-  "spy": 100000.0,
+  "last": "2026-12-15",
+  "cash": 0.0,
+  "hold": {
+   "VBR": 99966.94390600258
+  },
+  "trades": [
+   {
+    "date": "2026-12-15",
+    "side": "buy",
+    "symbol": "VBR",
+    "value": 100016.95,
+    "price": 227.06,
+    "why": "first buy"
+   }
+  ],
+  "spy": 98729.62369777502,
   "hist": {
    "dates": [
-    "2026-12-14"
+    "2026-12-14",
+    "2026-12-15"
    ],
    "equity": [
-    100000.0
+    100000.0,
+    99966.94
    ],
    "spy": [
-    100000.0
+    100000.0,
+    98729.62
    ]
   },
-  "n": 0,
-  "price": {},
-  "plan": "Buys 100% VBR at the next close.",
-  "updated": "2026-12-15T21:12:22+00:00"
+  "n": 1,
+  "price": {
+   "VBR": 227.06
+  },
+  "plan": "Holds VBR; the fund does its own rebalancing.",
+  "updated": "2026-12-15T21:50:35+00:00"
  },
  "overnight": {
   "start": "2026-12-14",
-  "last": "2026-12-14",
-  "cash": 100000.0,
-  "hold": {},
-  "trades": [],
-  "spy": 100000.0,
+  "last": "2026-12-15",
+  "cash": 0.0,
+  "hold": {
+   "SPY": 100006.95068695546
+  },
+  "trades": [
+   {
+    "date": "2026-12-15",
+    "side": "buy",
+    "symbol": "SPY",
+    "value": 100006.95,
+    "price": 688.57,
+    "why": "buy at the close"
+   }
+  ],
+  "spy": 98729.62369777502,
   "hist": {
    "dates": [
-    "2026-12-14"
+    "2026-12-14",
+    "2026-12-15"
    ],
    "equity": [
-    100000.0
+    100000.0,
+    100006.95
    ],
    "spy": [
-    100000.0
+    100000.0,
+    98729.62
    ]
   },
-  "n": 0,
-  "price": {},
-  "plan": "Buys SPY at the next close.",
-  "updated": "2026-12-15T21:12:22+00:00"
+  "n": 1,
+  "price": {
+   "SPY": 688.57
+  },
+  "plan": "Sells SPY at the next open, then buys again at the close.",
+  "updated": "2026-12-15T21:50:35+00:00"
  },
  "vaa": {
   "start": "2026-12-14",
-  "last": "2026-12-14",
-  "cash": 100000.0,
-  "hold": {},
-  "trades": [],
-  "spy": 100000.0,
+  "last": "2026-12-15",
+  "cash": 0.0,
+  "hold": {
+   "SHY": 99966.94390600258
+  },
+  "trades": [
+   {
+    "date": "2026-12-15",
+    "side": "buy",
+    "symbol": "SHY",
+    "value": 100016.95,
+    "price": 81.5,
+    "why": "first buy"
+   }
+  ],
+  "spy": 98729.62369777502,
   "hist": {
    "dates": [
-    "2026-12-14"
+    "2026-12-14",
+    "2026-12-15"
    ],
    "equity": [
-    100000.0
+    100000.0,
+    99966.94
    ],
    "spy": [
-    100000.0
+    100000.0,
+    98729.62
    ]
   },
-  "n": 0,
-  "price": {},
-  "plan": "Buys SHY at the next close.",
-  "updated": "2026-12-15T21:12:23+00:00"
+  "n": 1,
+  "price": {
+   "SHY": 81.5
+  },
+  "plan": "Holds SHY. Scores all seven funds again at month-end.",
+  "updated": "2026-12-15T21:50:35+00:00"
  },
  "sig9": {
   "start": "2026-12-14",
-  "last": "2026-12-14",
-  "cash": 100000.0,
-  "hold": {},
-  "trades": [],
-  "spy": 100000.0,
+  "last": "2026-12-15",
+  "cash": 0.0,
+  "hold": {
+   "TQQQ": 59980.166343601544,
+   "AGG": 39986.77756240103
+  },
+  "trades": [
+   {
+    "date": "2026-12-15",
+    "side": "buy",
+    "symbol": "AGG",
+    "value": 40006.78,
+    "price": 96.47,
+    "why": "first buy"
+   },
+   {
+    "date": "2026-12-15",
+    "side": "buy",
+    "symbol": "TQQQ",
+    "value": 60010.17,
+    "price": 42.94,
+    "why": "first buy"
+   }
+  ],
+  "spy": 98729.62369777502,
   "hist": {
    "dates": [
-    "2026-12-14"
+    "2026-12-14",
+    "2026-12-15"
    ],
    "equity": [
-    100000.0
+    100000.0,
+    99966.94
    ],
    "spy": [
-    100000.0
+    100000.0,
+    98729.62
    ]
   },
-  "n": 0,
-  "price": {},
-  "plan": "Buys 60% TQQQ / 40% AGG at the next close.",
-  "updated": "2026-12-15T21:12:23+00:00"
+  "n": 2,
+  "price": {
+   "TQQQ": 42.94,
+   "AGG": 96.47
+  },
+  "plan": "TQQQ balance $59,980 vs. its quarter-end target $65,378. Sells the surplus or buys the shortfall after a quarter-end (the first one at least 45 days after the start).",
+  "updated": "2026-12-15T21:50:35+00:00",
+  "sig9": {
+   "base": 59980.166343601544,
+   "skip": null,
+   "since": "2026-12-15"
+  }
  },
  "volman": {
   "start": "2026-12-14",
-  "last": "2026-12-14",
-  "cash": 100000.0,
-  "hold": {},
-  "trades": [],
-  "spy": 100000.0,
+  "last": "2026-12-15",
+  "cash": 86236.66194096679,
+  "hold": {
+   "SPY": 13773.403265342691
+  },
+  "trades": [
+   {
+    "date": "2026-12-15",
+    "side": "buy",
+    "symbol": "SPY",
+    "value": 13774.35,
+    "price": 688.57,
+    "why": "first buy"
+   }
+  ],
+  "spy": 98729.62369777502,
   "hist": {
    "dates": [
-    "2026-12-14"
+    "2026-12-14",
+    "2026-12-15"
    ],
    "equity": [
-    100000.0
+    100000.0,
+    100010.07
    ],
    "spy": [
-    100000.0
+    100000.0,
+    98729.62
    ]
   },
-  "n": 0,
-  "price": {},
-  "plan": "Stock weight this month: 14%. Buys SPY at the next close.",
-  "updated": "2026-12-15T21:12:23+00:00"
+  "n": 1,
+  "price": {
+   "SPY": 688.57
+  },
+  "plan": "Stock weight this month: 14%. Resizes at the first close of next month.",
+  "updated": "2026-12-15T21:50:35+00:00"
  }
 }
