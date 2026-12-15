@@ -54,6 +54,13 @@ def main():
         sys.exit(f"Price data ends {asof:%Y-%m-%d} but the session to trade is {session}. Run fetch_free.py first.")
     if (pd.Timestamp.today().normalize() - asof).days > 4:
         sys.exit(f"Price data is stale (last close {asof:%Y-%m-%d}). Run fetch_free.py first.")
+    if a.execute:  # never stack a second set of orders on top of ones still waiting to fill (e.g. a re-run after the close)
+        from alpaca.trading.requests import GetOrdersRequest
+        from alpaca.trading.enums import QueryOrderStatus
+        pend = c.get_orders(GetOrdersRequest(status=QueryOrderStatus.OPEN))
+        if pend:
+            print(f"{len(pend)} orders from an earlier run are still pending ({', '.join(o.symbol for o in pend)}): not trading again.")
+            RUN["sent"] = 0; RUN["failed"] = 0; return
     tgt = {k: v for k, v in bs.targets(sig, asof, is_me).items() if k != bs.BORROW}
     acct = c.get_account(); eq = float(acct.equity)
     pos = {p.symbol: float(p.qty) for p in c.get_all_positions()}
