@@ -177,9 +177,11 @@ dividends reinvested; no taxes or leverage. A backtest is hypothetical: past res
 <p class="sub">The three best strategies from the Prop-firm strategies tab, each paper trading its own simulated $100,000 FTMO-style challenge: pass at +10% ($110,000), fail at −10% ($90,000) or a 5% loss in one day. No broker account: this site runs them, trading at each day's close (as published), with 0.05% cost per trade and 3%/yr financing while holding. Updated after each US close.</p>
 <div id="ppSecs"></div>
 </div><div class="botv" id="bot-all">
-<h2 style="margin:28px 0 0;font-size:20px">Compare all four bots</h2>
+<h2 style="margin:28px 0 0;font-size:20px">Compare all</h2>
+<p class="sub">Every paper account side by side, then the backtests of the four main bots.</p>
+<section class="card"><div class="row"><h2>All paper accounts</h2><div class="seg" id="cmpSort"></div></div><p class="sub" id="cmpPSum" style="margin-bottom:8px"></p><div class="scroll"><table id="cmpPaper"></table></div></section>
+<h2 style="margin:28px 0 0;font-size:20px">The four main bots in backtests</h2>
 <p class="sub">Backtests over the period all four have data, rebased to $100,000. The opening-range bot is 1 MNQ contract on a $10,000 account; a bigger account would shrink its returns and risk in proportion. "All four combined" splits the money equally and rebalances weekly.</p>
-<section class="card"><h2>Paper accounts since they started</h2><div class="scroll"><table id="cmpPaper"></table></div></section>
 <section class="card"><div class="row"><h2>Growth of $100,000 (backtest)</h2><small>Log scale · weekly points · click a name to hide it · hover for values</small></div>
 <div class="legend" id="cmpLeg"></div><div class="chart" id="cmpChart"></div></section>
 <section class="card"><div class="row"><h2>Comparison</h2><div class="seg" id="cmpWin"></div></div><p class="sub" style="margin-bottom:8px">Sharpe = return above T-bills per unit of risk. Green CAGR = 10%/yr or more.</p><div class="scroll"><table id="cmpTab"></table></div></section>
@@ -598,7 +600,32 @@ function comboRender(){const K=D.combo,kk=document.getElementById("kK");
  const L={etf:["cmp_etf","ETF bot (v5)"],crypto:["cmp_crypto","Crypto bot"],orb:["cmp_orb","Nasdaq opening-range"],fut:["cmp_fut","Futures bot"]};VAR.cmp_etf="--s1";VAR.cmp_crypto="--s4";VAR.cmp_orb="--s2";VAR.cmp_fut="--s6";
  document.getElementById("kSl").innerHTML="<tr><th>Slice</th><th>Value</th><th>Share now</th><th>Return since start</th></tr>"+Object.entries(K.sleeves).map(([k,v])=>
   `<tr><td><span class="sw" style="background:${col(L[k][0])}"></span> ${L[k][1]}</td><td>${usd(v)}</td><td>${pct(v/E)}</td><td class="${K.have.includes(k)?sg(v/25e3-1):"muted"}">${K.have.includes(k)?pct(v/25e3-1,2):"waiting for data"}</td></tr>`).join("")}
-function compareRender(){const C=D.cmp;if(!C){document.getElementById("cmpTab").innerHTML='<tr><td class="muted">Comparison data not available.</td></tr>';return}
+let cmpSort="group";
+function cmpPaperRender(){const last=a=>a[a.length-1],R=[],P=D.paper,L=D.libp||{},lib0=L[Object.keys(L)[0]];
+ const ago=t=>{if(!t)return"—";const m=Math.round((Date.now()-new Date(t))/6e4);return m<60?m+" min ago":m<2880?Math.round(m/60)+" h ago":Math.round(m/1440)+" days ago"};
+ // SPY over the same dates: from the first price series that reaches back to the account's start
+ const src=[];if(lib0)src.push([lib0.hist.dates,lib0.hist.spy]);if(P&&P.hist&&P.spy&&P.spy.length)src.push([P.hist.dates,P.spy]);
+ const asof=(s,d)=>{let v=null;s[0].forEach((x,i)=>{if(x<=d&&s[1][i]!=null)v=s[1][i]});return v};
+ const spy=(a,b)=>{for(const s of src){const x=asof(s,a),y=asof(s,b);if(x&&y)return y/x-1}return null};
+ const add=(g,n,to,start,base,eq,end,upd,note)=>R.push({g,n,to,start,eq,r:eq/base-1,s:spy(start,end),upd,note});
+ if(P&&P.hist&&P.hist.equity.length)add(0,"ETF bot (v5)","etf",P.hist.dates[0],P.hist.equity[0],P.account.equity,last(P.hist.dates),P.updated,"Alpaca paper account");
+ const cp=D.crypto&&D.crypto.paper;if(cp)add(0,"Crypto bot","crypto",cp.start,1e5,last(cp.hist.equity),last(cp.hist.dates),cp.updated,"");
+ const op=D.orb&&D.orb.paper;if(op)add(0,"Nasdaq opening-range","orb",op.start,1e4,op.equity,last(op.hist.dates),op.updated,"1 MNQ contract");
+ const fp=D.fut&&D.fut.paper;if(fp)add(0,"Futures bot","fut",fp.start,1e6,fp.equity,last(fp.hist.dates),fp.updated,"");
+ const kp=D.combo;if(kp)add(0,"Combined bot","combo",kp.start,1e5,last(kp.equity),last(kp.dates),fp&&fp.updated,"the four main bots, split equally");
+ const pp=D.propp||{};Object.keys(PPB).forEach(k=>{const a=pp[k];if(a)add(1,PPB[k].n,"propp",a.start,1e5,a.equity,a.last,a.updated,a.lev+"x size, "+a.status)});
+ Object.keys(LIB).forEach(k=>{const a=L[k];if(a)add(2,LIB[k].name,"lib:"+k,a.start,1e5,last(a.hist.equity),last(a.hist.dates),a.updated,"")});
+ const sg=document.getElementById("cmpSort");sg.innerHTML=[["group","By group"],["best","Best first"]].map(([k,n])=>`<button data-k="${k}" aria-pressed="${k===cmpSort}">${n}</button>`).join("");
+ sg.onclick=e=>{const t=e.target.closest("button");if(t){cmpSort=t.dataset.k;cmpPaperRender()}};
+ const up=R.filter(x=>x.r>5e-5).length,dn=R.filter(x=>x.r<-5e-5).length,bt=R.filter(x=>x.s!=null&&x.r>x.s+5e-5).length;
+ document.getElementById("cmpPSum").textContent=`${R.length} accounts: ${up} up, ${dn} down, ${R.length-up-dn} flat. ${bt} ahead of SPY over their own dates. Click a name to open its page.`;
+ const row=x=>`<tr><td><a href="#" data-to="${x.to}" style="color:inherit">${x.n}</a>${x.note?`<br><small>${x.note}</small>`:""}</td><td>${fmtD(new Date(x.start+"T00:00:00"))}</td><td>${usd(x.eq)}</td><td class="${x.r>5e-5?"ok":x.r<-5e-5?"no":""}">${pct(x.r,2)}</td><td>${x.s==null?"—":pct(x.s,2)}</td><td>${ago(x.upd)}</td></tr>`;
+ const G=["Main bots","Prop bots","Strategy library"],tb=document.getElementById("cmpPaper");
+ tb.innerHTML="<tr><th>Account</th><th>Started</th><th>Balance</th><th>Return since start</th><th>SPY, same dates</th><th>Updated</th></tr>"+(!R.length?'<tr><td colspan="6" class="muted">No paper data yet.</td></tr>':cmpSort==="best"?[...R].sort((a,b)=>b.r-a.r).map(row).join(""):
+  G.map((n,i)=>{const q=R.filter(x=>x.g===i);return q.length?`<tr><td colspan="6" class="muted" style="text-align:left;padding-top:16px"><b>${n}</b></td></tr>`+q.map(row).join(""):""}).join(""))+
+  '<tr><td colspan="6" class="muted" style="text-align:left;white-space:normal">Only the ETF bot uses the Alpaca paper account; the rest are simulated. The library’s RSI(2) page uses the prop bot’s RSI(2) account, so it is listed once. Start dates and risk levels differ, so give these a few months before reading much into the ranking.</td></tr>';
+ tb.onclick=e=>{const a=e.target.closest("a[data-to]");if(!a)return;e.preventDefault();const[b,k]=a.dataset.to.split(":");if(k){libSel=k;libWin=0}setBot(b);scrollTo(0,0)}}
+function compareRender(){cmpPaperRender();const C=D.cmp;if(!C){document.getElementById("cmpTab").innerHTML='<tr><td class="muted">Comparison data not available.</td></tr>';return}
  Object.assign(NAMES,{cmp_etf:"ETF bot (v5)",cmp_crypto:"Crypto bot",cmp_orb:"Nasdaq opening-range",cmp_fut:"Futures bot",cmp_all:"Combined bot (all four)",SPY:"SPY buy & hold"});
  Object.assign(VAR,{cmp_etf:"--s1",cmp_crypto:"--s4",cmp_orb:"--s2",cmp_fut:"--s6",cmp_all:"--s5",SPY:"--s3"});
  const K=Object.keys(C.series);
@@ -612,16 +639,7 @@ function compareRender(){const C=D.cmp;if(!C){document.getElementById("cmpTab").
  document.getElementById("cmpTab").innerHTML="<tr><th>Bot</th><th>CAGR</th><th>Sharpe</th><th>Worst drop</th><th>Volatility</th></tr>"+K.map(k=>{const x=W[k];
   return`<tr><td><span class="sw" style="background:${col(k)}"></span> ${NAMES[k]}</td><td class="${x.cagr>=.1?"ok":""}">${pct(x.cagr)}${k===bc?" ★":""}</td><td>${x.sh.toFixed(2)}${k===bs?" ★":""}</td><td>${pct(x.dd)}</td><td>${pct(x.vol)}</td></tr>`}).join("");
  const cr=C.corr;document.getElementById("cmpCorr").innerHTML="<tr><th></th>"+cr.keys.map(k=>`<th>${NAMES[k]}</th>`).join("")+"</tr>"+cr.keys.map((a,i)=>
-  `<tr><td>${NAMES[a]}</td>`+cr.m[i].map((x,j)=>i===j?"<td class='muted'>—</td>":hc(x,1).replace(/>[^<]*<\/td>$/,">"+x.toFixed(2)+"</td>")).join("")+"</tr>").join("");
- const ago=t=>{if(!t)return"—";const m=Math.round((Date.now()-new Date(t))/6e4);return m<60?m+" min ago":m<2880?Math.round(m/60)+" h ago":Math.round(m/1440)+" days ago"};
- const rows=[];const P=D.paper;if(P&&P.hist&&P.hist.equity.length)rows.push(["cmp_etf",P.hist.dates[0],P.account.equity/P.hist.equity[0]-1,P.updated,"Alpaca paper account"]);
- const cp=D.crypto&&D.crypto.paper;if(cp)rows.push(["cmp_crypto",cp.start,cp.hist.equity.at(-1)/1e5-1,cp.updated,"Simulated"]);
- const op=D.orb&&D.orb.paper;if(op)rows.push(["cmp_orb",op.start,op.equity/1e4-1,op.updated,"Simulated, 1 contract on $10,000"]);
- const fp=D.fut&&D.fut.paper;if(fp)rows.push(["cmp_fut",fp.start,fp.equity/1e6-1,fp.updated,"Simulated, $1,000,000"]);
- const kp=D.combo;if(kp)rows.push(["cmp_all",kp.start,kp.equity.at(-1)/1e5-1,fp&&fp.updated,"Simulated, $100,000 split 4 ways"]);
- document.getElementById("cmpPaper").innerHTML="<tr><th>Bot</th><th>Started</th><th>Return since start</th><th>Account</th><th>Updated</th></tr>"+(rows.length?rows.map(([k,st,r,u,a])=>
-  `<tr><td><span class="sw" style="background:${col(k)}"></span> ${NAMES[k]}</td><td>${fmtD(new Date(st+"T00:00:00"))}</td><td class="${r>=0?"ok":"no"}">${pct(r,2)}</td><td>${a}</td><td>${ago(u)}</td></tr>`).join(""):'<tr><td colspan="5" class="muted">No paper data yet.</td></tr>')+
-  '<tr><td colspan="5" class="muted" style="text-align:left">The paper accounts started on different days, so their returns cover different periods. Give them a few months before reading much into them.</td></tr>'}
+  `<tr><td>${NAMES[a]}</td>`+cr.m[i].map((x,j)=>i===j?"<td class='muted'>—</td>":hc(x,1).replace(/>[^<]*<\/td>$/,">"+x.toFixed(2)+"</td>")).join("")+"</tr>").join("");}
 document.getElementById("tabs").onclick=e=>{const b=e.target.closest("button");if(b)setView(b.dataset.v)};
 alloc();if(location.hash.length>1&&D.series[location.hash.slice(1)])setView(location.hash.slice(1));else{tabs();render()}loadPaper();setInterval(loadPaper,60000);{const h=location.hash.slice(1);setBot(BOTS.some(b=>b[0]===h)?h:"etf",false)}
 </script></body></html>
