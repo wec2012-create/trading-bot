@@ -1,68 +1,155 @@
-"""Simulated $100,000 paper accounts for two library strategies (no broker account; state in library_paper.json).
-  gem   Dual Momentum: holds one of SPY / EFA / AGG, picked from month-end 12-month returns
-  hfea  Hedgefundie's Excellent Adventure: 55% UPRO / 45% TMF, rebalanced each quarter
-Orders fill at a daily close that comes AFTER the signal: the first close of a new month (gem) or quarter (hfea). The
-backtest trades one close earlier. Cost 5 bp of the amount traded; dividends reinvested (adjusted-close returns).
+"""Simulated $100,000 paper accounts for 12 library strategies (no broker account; state in library_paper.json).
+RSI(2) is the 13th: it paper trades in propbot/paper.py.
+
+Timing: signals that depend on prices use the PREVIOUS session's close and fill at the next one, so every fill could
+really have been placed (the backtests fill at the signal's own close, one session earlier). Calendar trades are known in
+advance and fill on the day. Costs are the backtest's; idle cash earns T-bills; dividends are reinvested (adjusted closes).
+Stand-ins for things nobody can buy: smallvalue holds the VBR fund (the Fama-French data is months late); putwrite follows
+the Cboe PUT index minus 0.5%/yr; lrr holds the real 2x fund SSO.
 Each run processes every completed session since the last one, so missed runs catch up. python library/paper.py"""
 import importlib.util, json, os
-import pandas as pd
+import numpy as np, pandas as pd, yfinance as yf
 
 _sp = importlib.util.spec_from_file_location("popbt", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "popular", "backtest.py"))
 pop = importlib.util.module_from_spec(_sp); _sp.loader.exec_module(pop)
-START, CASH, F = "2026-12-14", 100_000.0, "library_paper.json"
-TICK = ["SPY", "EFA", "AGG", "UPRO", "TMF"]
-MIX = {"UPRO": 0.55, "TMF": 0.45}
+CASH, F, KEEP = 100_000.0, "library_paper.json", 40  # KEEP = trades kept in the log (the count keeps going)
+
+# strategy -> price series it needs ("SPY" is added to all for the benchmark)
+NEED = {"gem": ["EFA", "AGG"], "hfea": ["UPRO", "TMF"], "lrr": ["SSO"], "permanent": ["TLT", "GLD"],
+        "allweather": ["VTI", "TLT", "IEF", "GLD", "DBC"], "halloween": [], "shortvol": ["SVXY", "^VIX", "^VIX3M"],
+        "putwrite": ["^PUT"], "pairs": ["KO", "PEP"], "yieldcurve": ["^TNX", "^IRX"], "smallvalue": ["VBR"], "overnight": ["SPY_OPEN"]}
+COST = {"shortvol": 0.001, "overnight": 0.0001}  # per $ traded; everything else 5 bp
+MIX = {"hfea": {"UPRO": .55, "TMF": .45}, "permanent": {"SPY": .25, "TLT": .25, "GLD": .25},  # the rest is T-bills
+       "allweather": {"VTI": .30, "TLT": .40, "IEF": .15, "GLD": .075, "DBC": .075}, "putwrite": {"^PUT": 1.0}, "smallvalue": {"VBR": 1.0}}
+WINTER = (11, 12, 1, 2, 3, 4)
 
 
-def new_account(start):
-    return {"start": start, "last": start, "cash": CASH, "hold": {}, "trades": [], "spy": CASH,
-            "hist": {"dates": [start], "equity": [CASH], "spy": [CASH]}}
+def signals(k, px, rf):
+    """Everything the rules look at, indexed by session."""
+    if k == "gem": return pop.gem(px, rf)[1]  # already the pick from the last month-end
+    if k == "lrr": return px.SPY > px.SPY.rolling(200).mean()
+    if k == "shortvol": return px["^VIX"] < px["^VIX3M"]
+    if k == "yieldcurve": return px["^TNX"] > px["^IRX"]
+    if k == "pairs":
+        s = np.log(px.KO / px.PEP); return (s - s.rolling(252).mean()) / s.rolling(252).std()
 
 
-def step(a, k, day, prev, r, px, w_gem):
-    """One completed session: earn the day's return on what was held, then trade at that close if the rules say so."""
-    a["hold"] = {t: v * (1 + float(r.at[day, t])) for t, v in a["hold"].items()}
+def target(k, a, day, prev, sig):
+    """(target weights, trade now?, reason) at the close of `day`, knowing prices up to `prev` (calendar rules: the date)."""
+    held = set(a["hold"])
+    if k in MIX:
+        new = {"hfea": day.quarter != prev.quarter, "permanent": day.year != prev.year, "allweather": day.year != prev.year}.get(k, False)
+        return MIX[k], not held or new, "quarterly rebalance" if k == "hfea" else "yearly rebalance"
+    if k == "gem": t, why = {c: 1.0 for c in sig.columns if sig.at[day, c] > 0}, "monthly pick"
+    elif k == "lrr": t, why = ({"SSO": 1.0}, "back above 200-day average") if sig[prev] else ({}, "below 200-day average")
+    elif k == "shortvol": t, why = ({"SVXY": 1.0}, "VIX below 3-month VIX") if sig[prev] else ({}, "VIX above 3-month VIX")
+    elif k == "yieldcurve": t, why = ({"SPY": 1.0}, "curve back to normal") if sig[prev] else ({}, "curve inverted")
+    elif k == "halloween": t, why = ({"SPY": 1.0}, "winter half starts") if (day + pd.offsets.BDay(1)).month in WINTER else ({}, "summer half starts")
+    elif k == "pairs":
+        z, p = sig[prev], np.sign(a["hold"].get("KO", 0.0))
+        if p == 0 and abs(z) > 2: p = -np.sign(z)
+        elif p != 0 and np.sign(z) == p: p = 0
+        t, why = ({"KO": float(p), "PEP": float(-p)}, "gap wider than 2 sigma") if p else ({}, "gap closed")
+    return t, set(t) != held, why
+
+
+def log(a, day, sym, v, price, why):
+    a["trades"] = (a["trades"] + [{"date": f"{day:%Y-%m-%d}", "side": "buy" if v > 0 else "sell", "symbol": sym.lstrip("^"),
+                                   "value": round(abs(v), 2), "price": round(float(price), 2), "why": why}])[-KEEP:]
+    a["n"] += 1
+
+
+def step(k, a, day, prev, px, r, rf, sig):
+    cost = COST.get(k, pop.COST)
+    a["cash"] *= 1 + float(rf[day])
     a["spy"] *= 1 + float(r.at[day, "SPY"])
-    eq = a["cash"] + sum(a["hold"].values())
-    if k == "gem":
-        tgt = {t: 1.0 for t in w_gem.columns if w_gem.at[day, t] > 0}  # picked at the last month-end
-        trade = set(tgt) != set(a["hold"]); why = "monthly pick"
+    if k == "overnight":  # bought at the last close: sell at this open, sit out the day, buy again at this close
+        v = a["hold"].pop("SPY", 0.0)
+        if v:
+            v *= float(px.at[day, "SPY_OPEN"] / px.at[prev, "SPY"]); a["cash"] += v * (1 - cost)
+            log(a, day, "SPY", -v, px.at[day, "SPY_OPEN"], "sell at the open")
+        eq = a["cash"] * (1 - cost); a["cash"], a["hold"] = 0.0, {"SPY": eq}
+        log(a, day, "SPY", eq, px.at[day, "SPY"], "buy at the close")
     else:
-        tgt = MIX; trade = not a["hold"] or day.quarter != prev.quarter; why = "quarterly rebalance"
-    if trade:
-        if not a["hold"]: why = "first buy"
-        moves = {t: eq * tgt.get(t, 0) - a["hold"].get(t, 0.0) for t in {**a["hold"], **tgt}}
-        eq -= sum(abs(v) for v in moves.values()) * pop.COST
-        a["hold"] = {t: eq * x for t, x in tgt.items()}; a["cash"] = 0.0
-        for t, v in sorted(moves.items(), key=lambda m: m[1]):  # sells first
-            a["trades"].append({"date": f"{day:%Y-%m-%d}", "side": "buy" if v > 0 else "sell", "symbol": t,
-                                "value": round(abs(v), 2), "price": round(float(px.at[day, t]), 2), "why": why})
+        short = -sum(v for v in a["hold"].values() if v < 0)
+        a["hold"] = {t: v * (1 + float(r.at[day, t])) for t, v in a["hold"].items()}
+        a["cash"] -= short * 0.005 / 252  # stock-borrow fee on the short leg
+        if k == "putwrite" and a["hold"]: a["hold"]["^PUT"] *= 1 - 0.005 / 252
+        eq = a["cash"] + sum(a["hold"].values())
+        tgt, trade, why = target(k, a, day, prev, sig)
+        if trade:
+            if a["n"] == 0: why = "first buy"
+            moves = {t: eq * tgt.get(t, 0.0) - a["hold"].get(t, 0.0) for t in {**a["hold"], **tgt}}
+            eq -= sum(abs(v) for v in moves.values()) * cost
+            a["hold"] = {t: eq * w for t, w in tgt.items()}; a["cash"] = eq - sum(a["hold"].values())
+            for t, v in sorted(moves.items(), key=lambda m: m[1]): log(a, day, t, v, px.at[day, t], why)  # sells first
     a["last"] = f"{day:%Y-%m-%d}"
     for c, v in (("dates", a["last"]), ("equity", round(eq, 2)), ("spy", round(a["spy"], 2))): a["hist"][c].append(v)
 
 
-def run(st, px, rf, start=START):
-    r = px.pct_change(fill_method=None); _, w_gem = pop.gem(px, rf)
-    for k in ("gem", "hfea"):
-        a = st.setdefault(k, new_account(start))
-        for day in px.index[px.index > pd.Timestamp(a["last"])]:
-            step(a, k, day, px.index[px.index.get_loc(day) - 1], r, px, w_gem)
-        a["price"] = {t: round(float(px[t].iloc[-1]), 2) for t in a["hold"]}
-        a["next"] = {t: 1.0 for t in w_gem.columns if w_gem[t].iloc[-1] > 0} if k == "gem" else MIX
-    return st
+def plan(k, a, px, sig):
+    """What happens next, in plain words, from the latest close."""
+    first, nxt = not a["hold"], "at the next close"
+    if k == "gem":
+        pick = sig.columns[sig.iloc[-1] > 0][0]
+        return f"Buys {pick} {nxt}." if first else "Checks its pick again at month-end and switches only if it changed."
+    if k in MIX:
+        mix = " / ".join(f"{w:.1%}".replace(".0%", "%") + f" {t.lstrip('^')}" for t, w in MIX[k].items()) + (" / 25% T-bills" if k == "permanent" else "")
+        if first: return f"Starts following the Cboe PutWrite index {nxt}." if k == "putwrite" else f"Buys {mix} {nxt}."
+        return {"hfea": "Rebalances to 55/45 at the first close of next quarter.", "putwrite": "Keeps following the index; the index itself sells new puts every month.",
+                "smallvalue": "Holds VBR; the fund does its own rebalancing."}.get(k, f"Rebalances to {mix} at the first close of next year.")
+    if k == "overnight": return f"Buys SPY {nxt}." if first else "Sells SPY at the next open, then buys again at the close."
+    s = sig.iloc[-1] if sig is not None else None
+    if k == "lrr":
+        what = f"SPY ${px.SPY.iloc[-1]:.2f} vs. its 200-day average ${px.SPY.rolling(200).mean().iloc[-1]:.2f}."
+        return what + (f" Buys SSO {nxt}." if first and s else " Stays in T-bills until SPY closes above it." if first else " Holds SSO until SPY closes below it." if s else f" Sells SSO {nxt}.")
+    if k == "shortvol":
+        what = f"VIX {px['^VIX'].iloc[-1]:.1f} vs. 3-month VIX {px['^VIX3M'].iloc[-1]:.1f}."
+        return what + (f" Buys SVXY {nxt}." if first and s else " Stays in T-bills until the VIX is the lower one." if first else " Holds SVXY while the VIX is the lower one." if s else f" Sells SVXY {nxt}.")
+    if k == "yieldcurve":
+        what = f"10-year yield minus 3-month: {px['^TNX'].iloc[-1] - px['^IRX'].iloc[-1]:+.2f} points."
+        return what + (f" Buys SPY {nxt}." if first and s else " Stays in T-bills until it turns positive." if first else " Holds SPY while it is positive." if s else f" Sells SPY {nxt}.")
+    if k == "halloween":
+        win = (px.index[-1] + pd.offsets.BDay(1) * 2).month in WINTER
+        return (f"Buys SPY {nxt} (November-April half)." if win else "In T-bills; buys SPY at the last close of October.") if first else "Holds SPY until the last close of April."
+    p = np.sign(a["hold"].get("KO", 0.0)); what = f"The Coke/Pepsi gap is {s:+.1f} sigma from normal."
+    if p == 0: return what + (f" Opens a trade {nxt}." if abs(s) > 2 else " Opens a trade when it passes 2 either way.")
+    return what + (f" Closes the trade {nxt}." if np.sign(s) == p else " Closes the trade when it is back to 0.")
 
 
 def load():
-    px = pd.DataFrame({t: pop.get(t) for t in TICK}).dropna()  # only sessions where every fund has a price
     now = pd.Timestamp.now(tz="America/New_York"); done = now.hour * 60 + now.minute >= 16 * 60 + 20
-    px = px.loc[:now.normalize().tz_localize(None) - pd.Timedelta(days=0 if done else 1)]
-    return px, (pop.get("^IRX").reindex(px.index).ffill() / 100 / 252).fillna(0)
+    cut = now.normalize().tz_localize(None) - pd.Timedelta(days=0 if done else 1)  # completed sessions only
+    S = {}
+    for t in sorted({"SPY", "^IRX"} | {t for v in NEED.values() for t in v} - {"SPY_OPEN"}):
+        try:
+            d = yf.Ticker(t).history(period="max", auto_adjust=True); d.index = d.index.tz_localize(None).normalize()
+            S[t] = d["Close"].dropna().loc[:cut]
+            if t == "SPY": S["SPY_OPEN"] = d["Open"].dropna().loc[:cut]
+        except Exception as ex: print(f"{t}: no data ({ex})")
+    return S
+
+
+def update(st, S, start=None, names=NEED):
+    """Bring every account up to the latest session for which ALL of its prices exist."""
+    for k in names:
+        try:
+            px = pd.DataFrame({t: S[t] for t in ["SPY", *NEED[k]]}).dropna()
+            rf = (S["^IRX"].reindex(px.index).ffill() / 100 / 252).fillna(0); r = px.pct_change(fill_method=None); sig = signals(k, px, rf)
+            s0 = start or f"{px.index[-1]:%Y-%m-%d}"  # a new account starts today in cash: nothing is backfilled
+            old = st.get(k) or {"start": s0, "last": s0, "cash": CASH, "hold": {}, "trades": [], "spy": CASH,
+                                "hist": {"dates": [s0], "equity": [CASH], "spy": [CASH]}}
+            a = json.loads(json.dumps(old)); a.setdefault("n", len(a["trades"])); a.pop("next", None)
+            for day in px.index[px.index > pd.Timestamp(a["last"])]:
+                step(k, a, day, px.index[px.index.get_loc(day) - 1], px, r, rf, sig)
+            a["price"] = {t: round(float(px[t].iloc[-1]), 2) for t in a["hold"]}; a["plan"] = plan(k, a, px, sig)
+            a["updated"] = pd.Timestamp.now(tz="UTC").isoformat(timespec="seconds"); st[k] = a
+        except Exception as ex: print(f"{k}: not updated, keeps its last state ({type(ex).__name__}: {ex})")
+    return st
 
 
 if __name__ == "__main__":
-    px, rf = load()
-    st = run(json.load(open(F)) if os.path.exists(F) else {}, px, rf)
+    st = update(json.load(open(F)) if os.path.exists(F) else {}, load())
     for k, a in st.items():
-        a["updated"] = pd.Timestamp.now(tz="UTC").isoformat(timespec="seconds")
-        print(f"{k:5} ${a['hist']['equity'][-1]:,.2f} holding {({t: round(v) for t, v in a['hold'].items()}) or 'cash'} | {len(a['trades'])} trades | last {a['last']}")
+        print(f"{k:10} ${a['hist']['equity'][-1]:,.2f} holding {({t: round(v) for t, v in a['hold'].items()}) or 'cash'} | {a['n']} trades | last {a['last']} | {a['plan']}")
     json.dump(st, open(F + ".tmp", "w"), indent=1); os.replace(F + ".tmp", F)

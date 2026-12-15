@@ -156,7 +156,7 @@ dividends reinvested; no taxes or leverage. A backtest is hypothetical: past res
 <li><b>Caution:</b> the backtest leans on crypto's 2016–2020 boom, which probably won't repeat. And doing this with real money would need about $1M+, because the futures bot alone needs that much to hold whole contracts. Here it's simulated.</li></ul></section>
 </div><div class="botv" id="bot-lib">
 <h2 style="margin:28px 0 0;font-size:20px">Strategy library</h2>
-<p class="sub">Well-known strategies from books, papers and forums, each on its own page. Every one is backtested exactly as its source describes (no tuning) on free data, with dividends reinvested and trading costs included. Dual Momentum and Hedgefundie also paper trade a simulated $100,000 account on their pages, and RSI(2) does on the Prop bots tab; the rest are backtests only. Each page also tracks how the rules have done since the strategy was added to this site.</p>
+<p class="sub">Well-known strategies from books, papers and forums, each on its own page. Every one is backtested exactly as its source describes (no tuning) on free data, with dividends reinvested and trading costs included. Every strategy also paper trades a simulated $100,000 account, shown on its page (RSI(2)'s is on the Prop bots tab). Each page also tracks how the rules have done since the strategy was added to this site.</p>
 <div id="libNav"></div><div id="libPage"></div>
 </div><div class="botv" id="bot-prop">
 <h2 style="margin:28px 0 0;font-size:20px">Prop-firm strategies: ten popular ones, tested</h2>
@@ -409,7 +409,7 @@ const LIB={
  shortvol:{g:"new",cat:"Volatility selling",name:"Short volatility (VIX-curve filter)",who:"A popular way to collect the volatility risk premium, shared widely on TradingView and QuantConnect.",
   rules:["Hold SVXY (short VIX futures) while the VIX is below the 3-month VIX (calm markets, futures curve in contango).","Move to T-bills when the VIX rises above it (stress).","Checked daily at the close."],
   src:[["QuantConnect: VIX term structure","https://www.quantconnect.com/research/15261/exploiting-term-structure-of-vix-futures/p1"],["VIX term structure indicator","https://www.tradingview.com/script/KL9K6oFJ-VIX-Term-Structure/"]],
-  take:"The highest return in the library since 2011. The filter got out before the February 2018 crash that wiped out the unfiltered trade. But it swings about three times as much as SPY, which had a better Sharpe over the same years; it still had a −50% worst drop, and small rule changes swing the results a lot. Treat it as high risk."},
+  take:"The highest return in the library since 2011. The filter got out before the February 2018 crash that wiped out the unfiltered trade. But it swings about three times as much as SPY, which had a better Sharpe over the same years; it still had a −50% worst drop. It is also very sensitive to timing: acting one close after the signal, as the paper account does, cuts the return from 25% to 16% a year and deepens the worst drop to −67%. Treat it as high risk."},
  putwrite:{g:"new",cat:"Options income",name:"Put-writing (Cboe PutWrite index)",who:"Cboe's S&P 500 PutWrite index (PUT): the classic options-income strategy behind funds like PUTW.",
   rules:["Each month, sell at-the-money S&P 500 puts that expire in a month.","Keep enough cash in T-bills to cover them (no leverage).","Earns the premium; loses when stocks fall more than it."],
   src:[["Cboe methodology","https://cdn.cboe.com/resources/indices/governance/Cboe_SP_500_PutWrite_Indices_Methodology.pdf"],["Cboe research","https://www.cboe.com/insights/posts/white-paper-shows-volatility-risk-premium-facilitated-higher-risk-adjusted-returns-for-put-index"]],
@@ -431,19 +431,25 @@ const LIB={
   src:[["CXO Advisory","https://www.cxoadvisory.com/calendar-effects/buy-at-the-close-and-sell-at-the-open"],["Alpha Architect: costs wipe it out","https://alphaarchitect.com/2020/06/16/trading-costs-wipe-out-the-overnight-return-anomaly/"]],
   take:"The effect is real, but trading in and out twice a day costs too much: even at just 1 bp per trade it earns less than half of SPY's return, and less than T-bills over the last 5 years."}};
 let libSel="gem",libWin=0;
+const LPFILL={gem:"Trades at the first close of a new month",hfea:"Trades at the first close of a new quarter",lrr:"Holds SSO, the real 2× S&P 500 fund. Trades one close after the signal",
+ permanent:"Trades at the first close of a new year",allweather:"Trades at the first close of a new year",halloween:"Trades at the last close of April and October",
+ shortvol:"Trades one close after the signal, so expect it to trail the backtest, which trades at the signal's own close",
+ putwrite:"Follows the Cboe index minus 0.5%/yr rather than trading real options",pairs:"Buys one stock and shorts the other, one close after the signal. Starts flat and waits for a fresh 2-sigma gap",
+ yieldcurve:"Trades one close after the signal",smallvalue:"Holds VBR, a real small-value fund, because the Fama-French data arrives months late. It can drift from the backtest",overnight:"Sells at every open and buys back at every close"};
 function libPaper(k){const a=(D.libp||{})[k];
  if(k==="rsi2")return D.propp&&D.propp.rsi2?`<section class="card"><h2>Paper account (simulated)</h2><p class="sub">RSI(2) paper trades a $100,000 prop-firm-sized account. Balance now: <b>${usd(D.propp.rsi2.equity)}</b>. <button onclick="setBot('propp')">Open the Prop bots tab</button></p></section>`:"";
  if(!a)return"";
  const dd=x=>fmtD(new Date(x+"T00:00:00")),eq=a.hist.equity.at(-1),n=a.hist.equity.length,day=n>1?eq/a.hist.equity[n-2]-1:0,ret=eq/1e5-1,sp=a.hist.spy.at(-1)/1e5-1,H=Object.entries(a.hold),sg=v=>v>=0?"ok":"no";
- const m=Math.round((Date.now()-new Date(a.updated))/6e4),ago=m<60?m+" min ago":m<2880?Math.round(m/60)+" h ago":Math.round(m/1440)+" days ago",want=Object.entries(a.next).map(([t,w])=>`${Math.round(w*100)}% ${t}`).join(" + ");
+ const m=Math.round((Date.now()-new Date(a.updated))/6e4),ago=m<60?m+" min ago":m<2880?Math.round(m/60)+" h ago":Math.round(m/1440)+" days ago",fund=t=>t==="^PUT"?"PUT index":t,cash=a.cash>1;
  return`<section class="card"><div class="row"><h2>Paper account (simulated)</h2><small>Started ${dd(a.start)} · prices to the ${dd(a.last)} close · updated ${ago}</small></div>
-  <p class="sub">$100,000 of pretend money run by this site, no broker account. Trades fill at the first daily close of a new ${k==="gem"?"month":"quarter"}, at 0.05% cost.</p>
+  <p class="sub">$100,000 of pretend money run by this site, no broker account. ${LPFILL[k]}. Cost: ${({shortvol:"0.1",overnight:"0.01"})[k]||"0.05"}% of each trade. Idle cash earns T-bill interest.</p>
   <div class="kpis"><div class="kpi"><div class="l">Balance</div><div class="v">${usd(eq)}</div><div class="n">Last session <span class="${sg(day)}">${pct(day,2)}</span></div></div>
   <div class="kpi"><div class="l">Since start</div><div class="v ${sg(ret)}">${pct(ret,2)}</div><div class="n">SPY ${pct(sp,2)}</div></div>
-  <div class="kpi"><div class="l">Holding</div><div class="v" style="font-size:20px">${H.length?H.map(h=>h[0]).join(" + "):"Cash"}</div><div class="n">${H.length?"":`buys ${want} at the next close`}</div></div>
-  <div class="kpi"><div class="l">Trades</div><div class="v">${a.trades.length}</div></div></div>
+  <div class="kpi"><div class="l">Holding</div><div class="v" style="font-size:20px">${H.length?H.map(([t,v])=>(v<0?"Short ":"")+fund(t)).join(" + "):"Cash"}</div><div class="n">${cash?(H.length?"plus ":"")+usd(a.cash)+" in T-bills":""}</div></div>
+  <div class="kpi"><div class="l">Trades</div><div class="v">${a.n}</div></div></div>
+  <div class="vwhy" style="margin-top:12px"><b>Next:</b> ${a.plan}</div>
   <div class="grid2" style="margin-top:14px"><div><h2 style="font-size:15px">Balance vs. SPY</h2><div class="chart" id="libPC">${n>1?"":'<p class="muted">The chart starts after the first trading day.</p>'}</div></div>
-  <div><h2 style="font-size:15px">Holdings</h2><div class="scroll"><table><tr><th>Fund</th><th>Price</th><th>Value</th><th>Share</th></tr>${H.length?H.map(([t,v])=>`<tr><td>${t}</td><td>$${a.price[t].toFixed(2)}</td><td>${usd(v)}</td><td>${pct(v/eq)}</td></tr>`).join(""):`<tr><td>Cash</td><td>—</td><td>${usd(a.cash)}</td><td>${pct(1)}</td></tr>`}</table></div>
+  <div><h2 style="font-size:15px">Holdings</h2><div class="scroll"><table><tr><th>Fund</th><th>Price</th><th>Value</th><th>Share</th></tr>${H.map(([t,v])=>`<tr><td>${fund(t)}</td><td>$${a.price[t].toFixed(2)}</td><td>${v<0?"−":""}${usd(Math.abs(v))}</td><td>${pct(v/eq)}</td></tr>`).join("")+(cash||!H.length?`<tr><td>Cash (T-bills)</td><td>—</td><td>${usd(a.cash)}</td><td>${pct(a.cash/eq)}</td></tr>`:"")}</table></div>
   <h2 style="font-size:15px;margin-top:12px">Recent trades</h2><div class="scroll"><table class="hist"><tr><th>Date</th><th>Trade</th><th>Amount</th><th>Why</th></tr>${a.trades.length?a.trades.slice(-8).reverse().map(t=>`<tr><td>${dd(t.date)}</td><td>${t.side.toUpperCase()} ${t.symbol} at $${t.price.toFixed(2)}</td><td>${usd(t.value)}</td><td>${t.why}</td></tr>`).join(""):'<tr><td colspan="4" class="muted">No trades yet.</td></tr>'}</table></div></div></div></section>`}
 function libRender(){const C=D.lib,nav=document.getElementById("libNav"),pg=document.getElementById("libPage");if(!C){pg.innerHTML='<p class="muted">Library data not available.</p>';return}
  const K=Object.keys(LIB).filter(k=>C[k]);if(!C[libSel])libSel=K[0];
