@@ -1,4 +1,4 @@
-"""Strategy library: 13 published strategies, each implemented as its source describes (no tuning), on free data.
+"""Strategy library: 16 published strategies, each implemented as its source describes (no tuning), on free data.
 The first three (gem, rsi2, hfea) come from popular/backtest.py; the ten below are new and unrelated to them.
   lrr        Leverage for the Long Run (Gayed & Bilello 2016): 2x S&P 500 above its 200-day average, else T-bills
   permanent  Harry Browne's Permanent Portfolio: 25% stocks / long Treasuries / gold / T-bills, rebalanced yearly
@@ -10,12 +10,15 @@ The first three (gem, rsi2, hfea) come from popular/backtest.py; the ten below a
   yieldcurve Stocks unless the 10-year/3-month Treasury curve is inverted (Estrella & Mishkin), then T-bills
   smallvalue Fama-French small-cap value portfolio (Ken French data library)
   overnight  The overnight effect: buy SPY at the close, sell at the next open, every day
+Three more (vaa, sig9, volman) were added in December 2026; their rules are in library/extra.py.
 -> library_equity.csv (daily growth of $100,000 per strategy, plus SPY and T-bills) and library_now.json. python library/backtest.py"""
 import importlib.util, io, json, os, zipfile
 import numpy as np, pandas as pd, requests, yfinance as yf
 
 _sp = importlib.util.spec_from_file_location("popbt", os.path.join(os.path.dirname(__file__), "..", "popular", "backtest.py"))
 pop = importlib.util.module_from_spec(_sp); _sp.loader.exec_module(pop)
+_sx = importlib.util.spec_from_file_location("libextra", os.path.join(os.path.dirname(os.path.abspath(__file__)), "extra.py"))
+X = importlib.util.module_from_spec(_sx); _sx.loader.exec_module(X)
 COST = 0.0005  # 5 bp per unit of the account traded
 
 
@@ -58,7 +61,7 @@ def fama_french_small_value():
 if __name__ == "__main__":
     now = pd.Timestamp.now(tz="America/New_York")
     cut = now.normalize().tz_localize(None) - pd.Timedelta(days=0 if now.hour >= 16 else 1)  # completed sessions only
-    T = ["SPY", "EFA", "AGG", "TLT", "IEF", "GLD", "DBC", "VTI", "UPRO", "TMF", "SVXY", "KO", "PEP"]
+    T = ["SPY", "EFA", "AGG", "TLT", "IEF", "GLD", "DBC", "VTI", "UPRO", "TMF", "SVXY", "KO", "PEP", "EEM", "LQD", "SHY", "QQQ", "TQQQ"]
     px = pd.DataFrame({t: get(t) for t in T}).sort_index().loc[:cut]
     spy_o = get("SPY", ["Open", "Close"]).loc[:cut]
     irx = get("^IRX"); tnx = get("^TNX"); vix = get("^VIX"); vix3m = get("^VIX3M"); putw = get("^PUT")
@@ -122,6 +125,14 @@ if __name__ == "__main__":
     on = (spy_o.Open / spy_o.Close.shift(1) - 1).reindex(idx)
     R["overnight"] = (on - 2 * 0.0001).fillna(0).loc[idx[1]:]  # 1 bp per side (market-on-close in, market-on-open out)
     NOW["overnight"] = "Buys SPY at every close, sells at the next open"; TR["overnight"] = 252
+
+    # --- three more (library/extra.py) ---
+    w = X.vaa(px); w = w.loc[w.sum(axis=1).gt(0).idxmax():]; ch = w.diff().abs().sum(axis=1).fillna(0)
+    R["vaa"] = (w * r[w.columns].fillna(0)).sum(axis=1) - ch * COST
+    NOW["vaa"] = "Holding " + w.columns[w.iloc[-1] > 0][0]; TR["vaa"] = (ch > 0).sum() / (len(w) / 252)
+    R["sig9"], sh, TR["sig9"], _ = X.sig9_backtest(px, rf, pop.SPREAD, COST); NOW["sig9"] = f"TQQQ {sh.iloc[-1]:.0%} / bonds {1 - sh.iloc[-1]:.0%}"
+    v = X.volman(get("^GSPC").loc[:cut], idx); R["volman"] = (v * r.SPY.fillna(0) + (1 - v) * rf - (v - 1).clip(lower=0) * pop.SPREAD / 252 - v.diff().abs().fillna(0) * COST).iloc[1:]
+    NOW["volman"] = f"{v.iloc[-1]:.0%} SPY" + (f" / {1 - v.iloc[-1]:.0%} T-bills" if v.iloc[-1] < 1 else ""); TR["volman"] = (v.diff().abs() > 1e-9).sum() / (len(v) / 252)
 
     R["SPY"] = r.SPY
     D = pd.DataFrame(R).loc["1993-02":]

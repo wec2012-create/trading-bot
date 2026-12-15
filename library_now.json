@@ -12,7 +12,10 @@
   "pairs": "Short KO / long PEP",
   "yieldcurve": "Holding SPY (10y-3m spread +0.60 pts)",
   "smallvalue": "Holding small-cap value stocks (data to Oct 2026)",
-  "overnight": "Buys SPY at every close, sells at the next open"
+  "overnight": "Buys SPY at every close, sells at the next open",
+  "vaa": "Holding SHY",
+  "sig9": "TQQQ 42% / bonds 58%",
+  "volman": "14% SPY / 86% T-bills"
  },
  "tpy": {
   "gem": 1.7,
@@ -27,7 +30,10 @@
   "pairs": 1.1,
   "yieldcurve": 1.4,
   "smallvalue": 1.0,
-  "overnight": 252.0
+  "overnight": 252.0,
+  "vaa": 7.2,
+  "sig9": 3.3,
+  "volman": 10.6
  },
  "asof": "2026-12-14"
 }

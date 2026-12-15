@@ -181,7 +181,7 @@ except Exception as ex:
 if os.path.exists("library_paper.json"): D["libp"] = json.load(open("library_paper.json"))  # simulated accounts for the library strategies
 if os.path.exists("prop_paper.json"): D["propp"] = json.load(open("prop_paper.json"))  # simulated prop-challenge accounts
 LIB_ADDED = {"gem": "2026-12-14", "rsi2": "2026-12-14", "hfea": "2026-12-14"}  # others: added 2026-12-15 (forward record starts there)
-try:  # Strategy library: 13 published strategies, each on its own page (library/backtest.py)
+try:  # Strategy library: 16 published strategies, each on its own page (library/backtest.py)
     Lq = pd.read_csv("library_equity.csv", index_col=0, parse_dates=True); tbr = Lq["tbill"].pct_change().fillna(0)
     LN = json.load(open("library_now.json")) if os.path.exists("library_now.json") else {"now": {}, "tpy": {}}
     def _st(x):
