@@ -18,7 +18,7 @@
    ]
   },
   "price": {},
-  "updated": "2026-12-15T13:39:42+00:00",
+  "updated": "2026-12-15T17:29:46+00:00",
   "n": 0,
   "plan": "Buys EFA at the next close."
  },
@@ -41,7 +41,7 @@
    ]
   },
   "price": {},
-  "updated": "2026-12-15T13:39:42+00:00",
+  "updated": "2026-12-15T17:29:46+00:00",
   "n": 0,
   "plan": "Buys 55% UPRO / 45% TMF at the next close."
  },
@@ -66,7 +66,7 @@
   "n": 0,
   "price": {},
   "plan": "SPY $697.43 vs. its 200-day average $733.32. Stays in T-bills until SPY closes above it.",
-  "updated": "2026-12-15T13:39:42+00:00"
+  "updated": "2026-12-15T17:29:46+00:00"
  },
  "permanent": {
   "start": "2026-12-14",
@@ -89,7 +89,7 @@
   "n": 0,
   "price": {},
   "plan": "Buys 25% SPY / 25% TLT / 25% GLD / 25% T-bills at the next close.",
-  "updated": "2026-12-15T13:39:42+00:00"
+  "updated": "2026-12-15T17:29:46+00:00"
  },
  "allweather": {
   "start": "2026-12-14",
@@ -112,7 +112,7 @@
   "n": 0,
   "price": {},
   "plan": "Buys 30% VTI / 40% TLT / 15% IEF / 7.5% GLD / 7.5% DBC at the next close.",
-  "updated": "2026-12-15T13:39:42+00:00"
+  "updated": "2026-12-15T17:29:46+00:00"
  },
  "halloween": {
   "start": "2026-12-14",
@@ -135,7 +135,7 @@
   "n": 0,
   "price": {},
   "plan": "Buys SPY at the next close (November-April half).",
-  "updated": "2026-12-15T13:39:42+00:00"
+  "updated": "2026-12-15T17:29:46+00:00"
  },
  "shortvol": {
   "start": "2026-12-14",
@@ -158,7 +158,7 @@
   "n": 0,
   "price": {},
   "plan": "VIX 24.6 vs. 3-month VIX 25.1. Buys SVXY at the next close.",
-  "updated": "2026-12-15T13:39:42+00:00"
+  "updated": "2026-12-15T17:29:46+00:00"
  },
  "putwrite": {
   "start": "2026-12-14",
@@ -181,7 +181,7 @@
   "n": 0,
   "price": {},
   "plan": "Starts following the Cboe PutWrite index at the next close.",
-  "updated": "2026-12-15T13:39:42+00:00"
+  "updated": "2026-12-15T17:29:46+00:00"
  },
  "pairs": {
   "start": "2026-12-14",
@@ -204,7 +204,7 @@
   "n": 0,
   "price": {},
   "plan": "The Coke/Pepsi gap is +1.1 sigma from normal. Opens a trade when it passes 2 either way.",
-  "updated": "2026-12-15T13:39:42+00:00"
+  "updated": "2026-12-15T17:29:46+00:00"
  },
  "yieldcurve": {
   "start": "2026-12-14",
@@ -227,7 +227,7 @@
   "n": 0,
   "price": {},
   "plan": "10-year yield minus 3-month: +0.60 points. Buys SPY at the next close.",
-  "updated": "2026-12-15T13:39:42+00:00"
+  "updated": "2026-12-15T17:29:46+00:00"
  },
  "smallvalue": {
   "start": "2026-12-14",
@@ -250,7 +250,7 @@
   "n": 0,
   "price": {},
   "plan": "Buys 100% VBR at the next close.",
-  "updated": "2026-12-15T13:39:42+00:00"
+  "updated": "2026-12-15T17:29:46+00:00"
  },
  "overnight": {
   "start": "2026-12-14",
@@ -273,7 +273,7 @@
   "n": 0,
   "price": {},
   "plan": "Buys SPY at the next close.",
-  "updated": "2026-12-15T13:39:42+00:00"
+  "updated": "2026-12-15T17:29:46+00:00"
  },
  "vaa": {
   "start": "2026-12-14",
@@ -296,7 +296,7 @@
   "n": 0,
   "price": {},
   "plan": "Buys SHY at the next close.",
-  "updated": "2026-12-15T13:39:42+00:00"
+  "updated": "2026-12-15T17:29:46+00:00"
  },
  "sig9": {
   "start": "2026-12-14",
@@ -319,7 +319,7 @@
   "n": 0,
   "price": {},
   "plan": "Buys 60% TQQQ / 40% AGG at the next close.",
-  "updated": "2026-12-15T13:39:42+00:00"
+  "updated": "2026-12-15T17:29:46+00:00"
  },
  "volman": {
   "start": "2026-12-14",
@@ -342,6 +342,6 @@
   "n": 0,
   "price": {},
   "plan": "Stock weight this month: 14%. Buys SPY at the next close.",
-  "updated": "2026-12-15T13:39:42+00:00"
+  "updated": "2026-12-15T17:29:46+00:00"
  }
 }
