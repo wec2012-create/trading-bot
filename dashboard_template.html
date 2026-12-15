@@ -156,7 +156,7 @@ dividends reinvested; no taxes or leverage. A backtest is hypothetical: past res
 <li><b>Caution:</b> the backtest leans on crypto's 2016–2020 boom, which probably won't repeat. And doing this with real money would need about $1M+, because the futures bot alone needs that much to hold whole contracts. Here it's simulated.</li></ul></section>
 </div><div class="botv" id="bot-lib">
 <h2 style="margin:28px 0 0;font-size:20px">Strategy library</h2>
-<p class="sub">Well-known strategies from books, papers and forums, each on its own page. Every one is backtested exactly as its source describes (no tuning) on free data, with dividends reinvested and trading costs included. Backtests only, no paper accounts; each page also tracks how the strategy has done since it was added to this site.</p>
+<p class="sub">Well-known strategies from books, papers and forums, each on its own page. Every one is backtested exactly as its source describes (no tuning) on free data, with dividends reinvested and trading costs included. Dual Momentum and Hedgefundie also paper trade a simulated $100,000 account on their pages, and RSI(2) does on the Prop bots tab; the rest are backtests only. Each page also tracks how the rules have done since the strategy was added to this site.</p>
 <div id="libNav"></div><div id="libPage"></div>
 </div><div class="botv" id="bot-prop">
 <h2 style="margin:28px 0 0;font-size:20px">Prop-firm strategies: ten popular ones, tested</h2>
@@ -431,6 +431,20 @@ const LIB={
   src:[["CXO Advisory","https://www.cxoadvisory.com/calendar-effects/buy-at-the-close-and-sell-at-the-open"],["Alpha Architect: costs wipe it out","https://alphaarchitect.com/2020/06/16/trading-costs-wipe-out-the-overnight-return-anomaly/"]],
   take:"The effect is real, but trading in and out twice a day costs too much: even at just 1 bp per trade it earns less than half of SPY's return, and less than T-bills over the last 5 years."}};
 let libSel="gem",libWin=0;
+function libPaper(k){const a=(D.libp||{})[k];
+ if(k==="rsi2")return D.propp&&D.propp.rsi2?`<section class="card"><h2>Paper account (simulated)</h2><p class="sub">RSI(2) paper trades a $100,000 prop-firm-sized account. Balance now: <b>${usd(D.propp.rsi2.equity)}</b>. <button onclick="setBot('propp')">Open the Prop bots tab</button></p></section>`:"";
+ if(!a)return"";
+ const dd=x=>fmtD(new Date(x+"T00:00:00")),eq=a.hist.equity.at(-1),n=a.hist.equity.length,day=n>1?eq/a.hist.equity[n-2]-1:0,ret=eq/1e5-1,sp=a.hist.spy.at(-1)/1e5-1,H=Object.entries(a.hold),sg=v=>v>=0?"ok":"no";
+ const m=Math.round((Date.now()-new Date(a.updated))/6e4),ago=m<60?m+" min ago":m<2880?Math.round(m/60)+" h ago":Math.round(m/1440)+" days ago",want=Object.entries(a.next).map(([t,w])=>`${Math.round(w*100)}% ${t}`).join(" + ");
+ return`<section class="card"><div class="row"><h2>Paper account (simulated)</h2><small>Started ${dd(a.start)} · prices to the ${dd(a.last)} close · updated ${ago}</small></div>
+  <p class="sub">$100,000 of pretend money run by this site, no broker account. Trades fill at the first daily close of a new ${k==="gem"?"month":"quarter"}, at 0.05% cost.</p>
+  <div class="kpis"><div class="kpi"><div class="l">Balance</div><div class="v">${usd(eq)}</div><div class="n">Last session <span class="${sg(day)}">${pct(day,2)}</span></div></div>
+  <div class="kpi"><div class="l">Since start</div><div class="v ${sg(ret)}">${pct(ret,2)}</div><div class="n">SPY ${pct(sp,2)}</div></div>
+  <div class="kpi"><div class="l">Holding</div><div class="v" style="font-size:20px">${H.length?H.map(h=>h[0]).join(" + "):"Cash"}</div><div class="n">${H.length?"":`buys ${want} at the next close`}</div></div>
+  <div class="kpi"><div class="l">Trades</div><div class="v">${a.trades.length}</div></div></div>
+  <div class="grid2" style="margin-top:14px"><div><h2 style="font-size:15px">Balance vs. SPY</h2><div class="chart" id="libPC">${n>1?"":'<p class="muted">The chart starts after the first trading day.</p>'}</div></div>
+  <div><h2 style="font-size:15px">Holdings</h2><div class="scroll"><table><tr><th>Fund</th><th>Price</th><th>Value</th><th>Share</th></tr>${H.length?H.map(([t,v])=>`<tr><td>${t}</td><td>$${a.price[t].toFixed(2)}</td><td>${usd(v)}</td><td>${pct(v/eq)}</td></tr>`).join(""):`<tr><td>Cash</td><td>—</td><td>${usd(a.cash)}</td><td>${pct(1)}</td></tr>`}</table></div>
+  <h2 style="font-size:15px;margin-top:12px">Recent trades</h2><div class="scroll"><table class="hist"><tr><th>Date</th><th>Trade</th><th>Amount</th><th>Why</th></tr>${a.trades.length?a.trades.slice(-8).reverse().map(t=>`<tr><td>${dd(t.date)}</td><td>${t.side.toUpperCase()} ${t.symbol} at $${t.price.toFixed(2)}</td><td>${usd(t.value)}</td><td>${t.why}</td></tr>`).join(""):'<tr><td colspan="4" class="muted">No trades yet.</td></tr>'}</table></div></div></div></section>`}
 function libRender(){const C=D.lib,nav=document.getElementById("libNav"),pg=document.getElementById("libPage");if(!C){pg.innerHTML='<p class="muted">Library data not available.</p>';return}
  const K=Object.keys(LIB).filter(k=>C[k]);if(!C[libSel])libSel=K[0];
  const chip=k=>`<button data-k="${k}" aria-pressed="${k===libSel}">${LIB[k].name}</button>`;
@@ -445,8 +459,8 @@ function libRender(){const C=D.lib,nav=document.getElementById("libNav"),pg=docu
    <div class="kpi"><div class="l">Sharpe</div><div class="v">${w0.s.sh.toFixed(2)}</div><div class="n">SPY ${w0.SPY.sh.toFixed(2)}</div></div>
    <div class="kpi"><div class="l">Worst drop</div><div class="v">${pct(w0.s.dd)}</div><div class="n">SPY ${pct(w0.SPY.dd)}</div></div>
    <div class="kpi"><div class="l">Trades per year</div><div class="v">${x.tpy==null?"—":x.tpy>=100?Math.round(x.tpy):x.tpy}</div><div class="n">Now: ${x.now||"—"}</div></div>
-   <div class="kpi"><div class="l">Since added (${dd(x.added)})</div><div class="v">${x.fwd==null?'<span class="muted" style="font-size:18px">starts next close</span>':`<span class="${x.fwd>=0?"ok":"no"}">${pct(x.fwd,2)}</span>`}</div><div class="n">real time, not backtest</div></div></div></section>
- <section class="card"><h2>Rules</h2><ul class="rules">${L.rules.map(r=>`<li>${r}</li>`).join("")}</ul><div class="vwhy" style="margin-top:12px"><b>Verdict:</b> ${L.take}</div>
+   <div class="kpi"><div class="l">Since added (${dd(x.added)})</div><div class="v">${x.fwd==null?'<span class="muted" style="font-size:18px">starts next close</span>':`<span class="${x.fwd>=0?"ok":"no"}">${pct(x.fwd,2)}</span>`}</div><div class="n">rules applied to new prices</div></div></div></section>
+ ${libPaper(libSel)}<section class="card"><h2>Rules</h2><ul class="rules">${L.rules.map(r=>`<li>${r}</li>`).join("")}</ul><div class="vwhy" style="margin-top:12px"><b>Verdict:</b> ${L.take}</div>
   <p style="margin:10px 0 0;font-size:13px" class="muted">Sources: ${L.src.map(([t,u])=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join(" · ")}</p></section>
  <section class="card"><div class="row"><h2>Growth of $100,000 vs. SPY</h2><small>${dd(x.dates[0])} – ${dd(x.asof)} · log scale · weekly points</small></div>
   <div class="legend"><span class="badge"><span class="sw" style="background:${col("lib_s")}"></span>${L.name}</span> <span class="badge"><span class="sw" style="background:${col("lib_spy")}"></span>SPY buy & hold</span></div><div class="chart" id="libChart"></div>
@@ -454,6 +468,9 @@ function libRender(){const C=D.lib,nav=document.getElementById("libNav"),pg=docu
  <section class="card"><div class="row"><h2>By period</h2><div class="seg" id="libWin">${x.windows.map((w,i)=>`<button data-i="${i}" aria-pressed="${i===libWin}">${w.name}</button>`).join("")}</div></div>
   <p class="sub" style="margin-bottom:8px">Sharpe = return above T-bills per unit of risk.</p><div class="scroll"><table><tr><th></th><th>Return/yr</th><th>Sharpe</th><th>Worst drop</th><th>Volatility</th></tr>
   ${[["s",L.name],["SPY","SPY buy & hold"]].map(([k,n])=>`<tr><td>${n}</td><td class="${W[k].cagr>=0?"":"no"}">${pct(W[k].cagr)}</td><td>${W[k].sh.toFixed(2)}</td><td>${pct(W[k].dd)}</td><td>${pct(W[k].vol)}</td></tr>`).join("")}</table></div></section>`;
+ const pa=(D.libp||{})[libSel],pc=document.getElementById("libPC");
+ if(pc&&pa.hist.dates.length>1){NAMES.lib_p="Paper account";VAR.lib_p="--s1";NAMES.lib_ps="SPY (same start)";VAR.lib_ps="--s3";
+  chart(pc,{i0:0,dt:pa.hist.dates.map(d=>new Date(d+"T00:00:00")),v:{lib_p:pa.hist.equity,lib_ps:pa.hist.spy}},{h:220,fy:v=>"$"+(v/1e3).toFixed(1)+"k",ft:usd})}
  document.getElementById("libWin").onclick=e=>{const t=e.target.closest("button");if(t){libWin=+t.dataset.i;libRender()}};
  const dt=x.dates.map(d=>new Date(d+"T00:00:00"));
  chart(document.getElementById("libChart"),{i0:0,dt,v:{lib_s:x.s,lib_spy:x.spy}},{log:true,h:320,fy:v=>v>=1e6?"$"+(v/1e6).toFixed(1)+"M":"$"+Math.round(v/1e3)+"k",ft:usd});

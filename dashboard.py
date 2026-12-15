@@ -178,6 +178,7 @@ try:  # Prop-firm strategies: ten published short-term strategies (propbot/backt
                      "swing": _wk([k for k in kinds if kinds[k] == "swing"], "1994-01-01"), "zero": {"intraday": 0.28, "swing": 0.49}}
 except Exception as ex:
     print("prop strategies skipped:", ex)
+if os.path.exists("library_paper.json"): D["libp"] = json.load(open("library_paper.json"))  # simulated accounts: gem, hfea
 if os.path.exists("prop_paper.json"): D["propp"] = json.load(open("prop_paper.json"))  # simulated prop-challenge accounts
 LIB_ADDED = {"gem": "2026-12-14", "rsi2": "2026-12-14", "hfea": "2026-12-14"}  # others: added 2026-12-15 (forward record starts there)
 try:  # Strategy library: 13 published strategies, each on its own page (library/backtest.py)
