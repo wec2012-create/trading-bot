@@ -154,6 +154,13 @@ dividends reinvested; no taxes or leverage. A backtest is hypothetical: past res
 <li>Every Friday it moves money between slices so each is back to 25%, paying 0.05% on the amount moved. Selling a bit of what did well and adding to what lagged is what keeps the mix balanced.</li>
 <li>Why combine: the bots mostly don't move together (see Compare all), so their ups and downs partly cancel. In the backtest that gave a higher Sharpe and a smaller worst drop than any single bot.</li>
 <li><b>Caution:</b> the backtest leans on crypto's 2016–2020 boom, which probably won't repeat. And doing this with real money would need about $1M+, because the futures bot alone needs that much to hold whole contracts. Here it's simulated.</li></ul></section>
+</div><div class="botv" id="bot-pop">
+<h2 style="margin:28px 0 0;font-size:20px">Popular strategies from the internet</h2>
+<p class="sub">Three well-known strategies people recommend online, backtested on Yahoo Finance data exactly as their authors published them, with no tuning. Dividends are reinvested and every trade pays 0.05%. These are backtests only (no paper account); their real-time record starts the day they were added.</p>
+<section class="card"><div class="row"><h2>Growth of $100,000 (backtest)</h2><small id="popRange"></small></div><div class="legend" id="popLeg"></div><div class="chart" id="popChart"></div></section>
+<section class="card"><div class="row"><h2>Comparison</h2><div class="seg" id="popWin"></div></div><p class="sub" style="margin-bottom:8px">Same dates for all. Sharpe = return above T-bills per unit of risk. Green CAGR = 10%/yr or more.</p><div class="scroll"><table id="popTab"></table></div></section>
+<div id="popCards"></div>
+<section class="card"><h2>How closely they move together</h2><p class="sub" style="margin-bottom:8px">Correlation of daily returns since 2008: 1 = move together, 0 = unrelated.</p><div class="scroll"><table id="popCorr"></table></div></section>
 </div><div class="botv" id="bot-all">
 <h2 style="margin:28px 0 0;font-size:20px">Compare all four bots</h2>
 <p class="sub">Backtests over the period all four have data, rebased to $100,000. The opening-range bot is 1 MNQ contract on a $10,000 account; a bigger account would shrink its returns and risk in proportion. "All four combined" splits the money equally and rebalances weekly.</p>
@@ -340,7 +347,7 @@ function futRender(){const F=D.fut,fk=document.getElementById("fK");if(!F){fk.in
   `<tr><td>${p.market} <span class="muted">${p.symbol}</span></td><td class="${p.qty>0?"ok":"no"}">${p.qty>0?"+":""}${p.qty}</td><td>${usd(Math.abs(p.notional))}</td><td>${pct(p.weight)}</td><td>${pct(p.target)}</td></tr>`).join(""):'<tr><td colspan="5" class="muted">No positions yet: the first trades happen after the next session.</td></tr>');
  document.getElementById("fOrd").innerHTML="<tr><th>Day</th><th>Trade</th><th>Market</th><th>Price</th></tr>"+(P.trades.length?P.trades.slice(0,25).map(t=>
   `<tr><td>${t.day}</td><td>${t.side.toUpperCase()} ${t.qty} ${t.symbol}</td><td>${t.market}</td><td>${t.price.toLocaleString(undefined,{maximumSignificantDigits:6})}</td></tr>`).join(""):'<tr><td colspan="4" class="muted">No trades yet.</td></tr>')}
-const BOTS=[["etf","ETF bot (v5)"],["crypto","Crypto bot"],["orb","Nasdaq opening-range"],["fut","Futures bot"],["combo","Combined (all four)"],["all","Compare all"]];let bot="etf",cmpWin=0,cmpHide=new Set();
+const BOTS=[["etf","ETF bot (v5)"],["crypto","Crypto bot"],["orb","Nasdaq opening-range"],["fut","Futures bot"],["combo","Combined (all four)"],["pop","Popular strategies"],["all","Compare all"]];let bot="etf",cmpWin=0,cmpHide=new Set();
 function fwdRender(){const F=D.fwd,v=document.getElementById("fwdV");
  if(!F){v.innerHTML='<p class="muted">The tracker fills in once the paper account data is available.</p>';return}
  const dd=x=>fmtD(new Date(x+"T00:00:00")),L={pass:"✓ Pass",warn:"! Check",fail:"✕ Problem",pending:"… Waiting"};
@@ -355,7 +362,42 @@ function fwdRender(){const F=D.fwd,v=document.getElementById("fwdV");
   chart(ch,{i0:0,dt:X.dates.map(d=>new Date(d+"T00:00:00")),v:{fwdp:X.paper,fwdb:X.bt}},{h:220,fy:v=>"$"+(v/1e3).toFixed(1)+"k",ft:usd})}
  document.getElementById("fwdRuns").innerHTML="<tr><th>Session</th><th>Rebalance day</th><th>Orders</th><th>Result</th></tr>"+(F.runs.length?F.runs.map(r=>
   `<tr><td>${dd(r.session)}</td><td>${r.rebalance_day==="1"?"yes":"no"}</td><td>${r.orders_sent===""?"—":r.orders_sent}${+r.orders_failed?` <span class="no">(${r.orders_failed} failed)</span>`:""}</td><td class="${r.status.startsWith("ok")?"":"no"}">${r.status}</td></tr>`).join(""):'<tr><td colspan="4" class="muted">No runs logged yet.</td></tr>')}
-function botRender(){({etf:()=>{tabs();render();paperRender();fwdRender()},crypto:cryptoRender,orb:orbRender,fut:futRender,combo:comboRender,all:compareRender})[bot]()}
+const POP={gem:{name:"Dual Momentum (GEM)",who:"Gary Antonacci, <i>Dual Momentum Investing</i> (2014). One of the most-followed tactical strategies on Reddit and the Bogleheads forum.",
+ rules:["At each month-end, compare 12-month returns.","If US stocks (SPY) beat T-bills, hold whichever of US stocks or international stocks (EFA) did better.","Otherwise hold US bonds (AGG).","One fund at a time; it switches about twice a year. (Antonacci uses ACWX for international; EFA is the same idea with a longer history.)"],
+ src:[["Advisor Perspectives: GEM, a craftsman's perspective","https://files.advisorperspectives.com/articles/2019/05/06/global-equity-momentum-a-craftsmans-perspective"],["Quantopian forum: GEM rules","https://quantopian-archive.netlify.app/forum/threads/dual-momentum-investing-strategy-according-to-dr-gary-antonacci"]],
+ take:"Its famous 17%/yr figure comes from 1974–2013. Since 2004 it has trailed simply holding SPY, because sharp V-shaped markets (2018, 2020, 2022) whipsaw a 12-month signal. It protected well in 2008."},
+ rsi2:{name:"Connors RSI(2)",who:"Larry Connors, <i>Short Term Trading Strategies That Work</i> (2008). The classic buy-the-dip setup, coded on TradingView and taught on StockCharts.",
+ rules:["Only buy SPY when it closes above its 200-day average (uptrend).","Buy at the close when the 2-day RSI is below 10 (a sharp short-term dip).","Sell at the close when SPY closes above its 5-day average.","In T-bills the rest of the time: about 16 trades a year, invested only about 11% of the time."],
+ src:[["StockCharts ChartSchool: RSI(2)","https://chartschool.stockcharts.com/table-of-contents/trading-strategies-and-models/trading-strategies/rsi-2"],["Backtest Substack: the 2-period RSI","https://backtest.substack.com/p/the-2-period-rsi-a-simple-system"]],
+ take:"The smoothest of the three, with a small worst drop and a good recent record, but a low return because it sits in cash almost 90% of the time. It needs orders placed right at the close."},
+ hfea:{name:"Hedgefundie's Excellent Adventure (HFEA)",who:"A 2019 Bogleheads forum thread that became one of the most-discussed leveraged strategies online (r/LETFs, r/HFEA).",
+ rules:["55% UPRO (3× S&P 500) and 45% TMF (3× long-term Treasuries): 165% stocks + 135% bonds in effect.","Rebalance back to 55/45 every quarter.","Before the real funds existed (2009) they are simulated from SPY and TLT at 3× daily, minus fees and borrowing cost. The simulation matches the real funds within 0.1%/yr since 2009."],
+ src:[["Optimized Portfolio: HFEA explained","https://www.optimizedportfolio.com/hedgefundie-adventure/"],["HFEA summary","https://hfea.neocities.org"]],
+ take:"The highest long-run return, but it lost about 70% in 2022, when stocks and bonds fell together, and is still below its old high. It only works if bonds rise when stocks fall."}};
+let popWin=0,popHide=new Set();
+function popRender(){const C=D.pop,tab=document.getElementById("popTab");if(!C){tab.innerHTML='<tr><td class="muted">Data not available.</td></tr>';return}
+ Object.assign(NAMES,{gem:POP.gem.name,rsi2:POP.rsi2.name,hfea:POP.hfea.name,pop_etf:"ETF bot (v5)",SPY:"SPY buy & hold"});Object.assign(VAR,{gem:"--s4",rsi2:"--s2",hfea:"--s6",pop_etf:"--s1",SPY:"--s3"});
+ const K=["gem","rsi2","hfea","pop_etf","SPY"],dd=x=>fmtD(new Date(x+"T00:00:00"));
+ document.getElementById("popRange").textContent=`${dd(C.dates[0])} – ${dd(C.asof)} · log scale · weekly points · click a name to hide it`;
+ const lg=document.getElementById("popLeg");lg.innerHTML=K.map(k=>`<button data-k="${k}" aria-pressed="${!popHide.has(k)}"><span class="sw" style="background:${col(k)}"></span>${NAMES[k]}</button>`).join("");
+ lg.onclick=e=>{const t=e.target.closest("button");if(!t)return;const k=t.dataset.k;popHide.has(k)?popHide.delete(k):popHide.add(k);if(popHide.size===K.length)popHide.delete(k);popRender()};
+ const v={};K.filter(k=>!popHide.has(k)).forEach(k=>v[k]=C.series[k]);
+ chart(document.getElementById("popChart"),{i0:0,dt:C.dates.map(d=>new Date(d+"T00:00:00")),v},{log:true,h:340,fy:v=>v>=1e6?"$"+(v/1e6).toFixed(1)+"M":"$"+Math.round(v/1e3)+"k",ft:usd});
+ const wb=document.getElementById("popWin");wb.innerHTML=C.windows.map((w,i)=>`<button data-i="${i}" aria-pressed="${i===popWin}">${w.name}</button>`).join("");
+ wb.onclick=e=>{const t=e.target.closest("button");if(t){popWin=+t.dataset.i;popRender()}};
+ const W=C.windows[popWin].s,best=f=>K.reduce((a,k)=>W[k][f]>W[a][f]?k:a,K[0]),bs=best("sh"),bc=best("cagr");
+ tab.innerHTML="<tr><th>Strategy</th><th>CAGR</th><th>Sharpe</th><th>Worst drop</th><th>Volatility</th><th>Since added ("+dd(C.added)+")</th></tr>"+K.map(k=>{const x=W[k],f=C.fwd[k];
+  return`<tr><td><span class="sw" style="background:${col(k)}"></span> ${NAMES[k]}</td><td class="${x.cagr>=.1?"ok":""}">${pct(x.cagr)}${k===bc?" ★":""}</td><td>${x.sh.toFixed(2)}${k===bs?" ★":""}</td><td>${pct(x.dd)}</td><td>${pct(x.vol)}</td><td>${k==="pop_etf"?'<span class="muted">see ETF tab</span>':f==null?'<span class="muted">starts next close</span>':`<span class="${f>=0?"ok":"no"}">${pct(f,2)}</span>`}</td></tr>`}).join("");
+ const N=C.now||{},nowTxt={gem:N.gem?"Holding "+N.gem.join(", ")+({EFA:" (international stocks)",SPY:" (US stocks)",AGG:" (bonds)"}[N.gem[0]]||""):"—",
+  rsi2:N.rsi2?(N.rsi2==="cash"?"In cash (T-bills), waiting for a dip":"Holding SPY"):"—",hfea:N.hfea?`UPRO ${pct(N.hfea.UPRO)} / TMF ${pct(N.hfea.TMF)} (back to 55/45 at quarter-end)`:"—"};
+ document.getElementById("popCards").innerHTML=["gem","rsi2","hfea"].map(k=>{const p=POP[k],o=C.own[k];
+  return`<section class="card"><div class="row"><h2><span class="sw" style="background:${col(k)};width:18px;height:4px;vertical-align:middle"></span> ${p.name}</h2><small>Now: ${nowTxt[k]}</small></div>
+  <p class="sub">${p.who}</p><ul class="rules">${p.rules.map(r=>`<li>${r}</li>`).join("")}</ul>
+  <div class="kpis">${[["Full backtest",`since ${o.from}`],["Return",pct(o.cagr)+"/yr"],["Sharpe",o.sh.toFixed(2)],["Worst drop",pct(o.dd)]].map(([l,v])=>`<div class="kpi"><div class="l">${l}</div><div class="v" style="font-size:22px">${v}</div></div>`).join("")}</div>
+  <div class="vwhy"><b>Verdict:</b> ${p.take}</div><p style="margin:10px 0 0;font-size:13px" class="muted">Sources: ${p.src.map(([t,u])=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join(" · ")}</p></section>`}).join("");
+ const cr=C.corr;document.getElementById("popCorr").innerHTML="<tr><th></th>"+cr.keys.map(k=>`<th>${NAMES[k]}</th>`).join("")+"</tr>"+cr.keys.map((a,i)=>
+  `<tr><td>${NAMES[a]}</td>`+cr.m[i].map((x,j)=>i===j?"<td class='muted'>—</td>":hc(x,1).replace(/>[^<]*<\/td>$/,">"+x.toFixed(2)+"</td>")).join("")+"</tr>").join("")}
+function botRender(){({etf:()=>{tabs();render();paperRender();fwdRender()},crypto:cryptoRender,orb:orbRender,fut:futRender,combo:comboRender,pop:popRender,all:compareRender})[bot]()}
 function setBot(b,push=true){bot=b;document.querySelectorAll(".botv").forEach(e=>e.classList.toggle("on",e.id==="bot-"+b));
  document.getElementById("botTabs").innerHTML=BOTS.map(([k,n])=>`<button role="tab" data-b="${k}" aria-pressed="${k===b}">${n}</button>`).join("");
  if(push)history.replaceState(null,"","#"+(b==="etf"?"":b));botRender()}

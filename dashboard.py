@@ -166,6 +166,30 @@ try:  # Combined bot: $100k simulated, 25% in each bot's paper account, rebalanc
                   "sleeves": {k: round(v, 2) for k, v in V.items()}}
 except Exception as ex:
     print("combined bot skipped:", ex)
+POP_ADDED = "2026-12-14"  # the three popular strategies were added to the site on this date (forward record starts here)
+try:  # Popular strategies from the internet: backtests (popular/backtest.py) vs. SPY and the ETF bot
+    Pq = pd.read_csv("popular_equity.csv", index_col=0, parse_dates=True)
+    pk = ["gem", "rsi2", "hfea"]; tbr = Pq["tbill"].pct_change().fillna(0)
+    def _st(x):
+        r = x.pct_change().dropna(); ex = r - tbr.reindex(r.index).fillna(0); eq = (1 + r).cumprod()
+        return {"cagr": round(float((1 + r).prod() ** (252 / len(r)) - 1), 4), "sh": round(float(ex.mean() / r.std() * 252 ** .5), 2),
+                "dd": round(float((eq / eq.cummax() - 1).min()), 4), "vol": round(float(r.std() * 252 ** .5), 4)}
+    own = {k: {**_st(Pq[k].dropna()), "from": f"{Pq[k].first_valid_index():%Y-%m}"} for k in pk + ["SPY"]}
+    J = pd.concat([Pq[pk + ["SPY"]], E["v5"].rename("pop_etf")], axis=1).ffill().dropna()
+    J = J.loc[J.index <= Pq.index[-1]]
+    end = J.index[-1]
+    wins = [{"name": f"Since {J.index[0]:%Y}", "s": {k: _st(J[k]) for k in J}}] + \
+           [{"name": f"{y} year" + "s" * (y > 1), "s": {k: _st(J[k].loc[end - pd.DateOffset(years=y):]) for k in J}} for y in (10, 5, 3, 1)]
+    Wk = J.resample("W-FRI").last(); Wk.iloc[-1] = J.iloc[-1]; Wk = Wk / Wk.iloc[0] * 100_000
+    S0 = pd.Timestamp(POP_ADDED); fw = Pq.loc[Pq.index >= S0 - pd.Timedelta(days=4)]
+    fwd = {k: (round(float(fw[k].iloc[-1] / fw[k][fw.index < S0].iloc[-1] - 1), 4) if (fw.index >= S0).any() and (fw.index < S0).any() else None) for k in pk + ["SPY"]}
+    R_ = J.pct_change().dropna(); ck = pk + ["pop_etf", "SPY"]
+    D["pop"] = {"dates": [f"{d:%Y-%m-%d}" for d in Wk.index], "series": {k: [round(float(v), 2) for v in Wk[k]] for k in Wk},
+                "windows": wins, "own": own, "added": POP_ADDED, "fwd": fwd, "asof": f"{Pq.index[-1]:%Y-%m-%d}",
+                "now": json.load(open("popular_now.json")) if os.path.exists("popular_now.json") else None,
+                "corr": {"keys": ck, "m": [[round(float(R_[a].corr(R_[b])), 2) for b in ck] for a in ck]}}
+except Exception as ex:
+    print("popular strategies skipped:", ex)
 FWD_DAYS, FWD_REBAL = 91, 12  # recommended minimum forward test: 3 months, about 12 rebalance days
 try:  # ETF bot forward-test tracker: is the paper account doing what the backtest says it should?
     P = D.get("paper") or (json.load(open("site/paper.json")) if os.path.exists("site/paper.json") else None)
