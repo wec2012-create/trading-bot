@@ -32,9 +32,9 @@
    ]
   },
   "price": {
-   "EFA": 97.53
+   "EFA": 95.82
   },
-  "updated": "2026-12-16T12:53:57+00:00",
+  "updated": "2026-12-16T16:41:01+00:00",
   "n": 1,
   "plan": "Checks its pick again at month-end and switches only if it changed."
  },
@@ -80,10 +80,10 @@
    ]
   },
   "price": {
-   "UPRO": 106.43,
-   "TMF": 30.59
+   "UPRO": 102.36,
+   "TMF": 30.56
   },
-  "updated": "2026-12-16T12:53:57+00:00",
+  "updated": "2026-12-16T16:41:01+00:00",
   "n": 2,
   "plan": "Rebalances to 55/45 at the first close of next quarter."
  },
@@ -110,8 +110,8 @@
   },
   "n": 0,
   "price": {},
-  "plan": "SPY $697.43 vs. its 200-day average $733.32. Stays in T-bills until SPY closes above it.",
-  "updated": "2026-12-16T12:53:57+00:00"
+  "plan": "SPY $688.57 vs. its 200-day average $733.36. Stays in T-bills until SPY closes above it.",
+  "updated": "2026-12-16T16:41:01+00:00"
  },
  "permanent": {
   "start": "2026-12-14",
@@ -165,12 +165,12 @@
   },
   "n": 3,
   "price": {
-   "SPY": 697.43,
-   "TLT": 82.34,
-   "GLD": 335.36
+   "SPY": 688.57,
+   "TLT": 82.33,
+   "GLD": 339.13
   },
   "plan": "Rebalances to 25% SPY / 25% TLT / 25% GLD / 25% T-bills at the first close of next year.",
-  "updated": "2026-12-16T12:53:57+00:00"
+  "updated": "2026-12-16T16:41:01+00:00"
  },
  "allweather": {
   "start": "2026-12-14",
@@ -242,14 +242,14 @@
   },
   "n": 5,
   "price": {
-   "VTI": 344.55,
-   "TLT": 82.34,
-   "IEF": 92.03,
-   "GLD": 335.36,
-   "DBC": 28.5
+   "VTI": 340.26,
+   "TLT": 82.33,
+   "IEF": 92.17,
+   "GLD": 339.13,
+   "DBC": 28.4
   },
   "plan": "Rebalances to 30% VTI / 40% TLT / 15% IEF / 7.5% GLD / 7.5% DBC at the first close of next year.",
-  "updated": "2026-12-16T12:53:57+00:00"
+  "updated": "2026-12-16T16:41:01+00:00"
  },
  "halloween": {
   "start": "2026-12-14",
@@ -285,10 +285,10 @@
   },
   "n": 1,
   "price": {
-   "SPY": 697.43
+   "SPY": 688.57
   },
   "plan": "Holds SPY until the last close of April.",
-  "updated": "2026-12-16T12:53:57+00:00"
+  "updated": "2026-12-16T16:41:01+00:00"
  },
  "shortvol": {
   "start": "2026-12-14",
@@ -324,10 +324,10 @@
   },
   "n": 1,
   "price": {
-   "SVXY": 50.93
+   "SVXY": 50.32
   },
-  "plan": "VIX 24.6 vs. 3-month VIX 25.1. Holds SVXY while the VIX is the lower one.",
-  "updated": "2026-12-16T12:53:57+00:00"
+  "plan": "VIX 25.4 vs. 3-month VIX 25.8. Holds SVXY while the VIX is the lower one.",
+  "updated": "2026-12-16T16:41:01+00:00"
  },
  "putwrite": {
   "start": "2026-12-14",
@@ -363,10 +363,10 @@
   },
   "n": 1,
   "price": {
-   "^PUT": 3545.87
+   "^PUT": 3512.29
   },
   "plan": "Keeps following the index; the index itself sells new puts every month.",
-  "updated": "2026-12-16T12:53:57+00:00"
+  "updated": "2026-12-16T16:41:01+00:00"
  },
  "pairs": {
   "start": "2026-12-14",
@@ -391,8 +391,8 @@
   },
   "n": 0,
   "price": {},
-  "plan": "The Coke/Pepsi gap is +1.1 sigma from normal. Opens a trade when it passes 2 either way.",
-  "updated": "2026-12-16T12:53:57+00:00"
+  "plan": "The Coke/Pepsi gap is +1.2 sigma from normal. Opens a trade when it passes 2 either way.",
+  "updated": "2026-12-16T16:41:01+00:00"
  },
  "yieldcurve": {
   "start": "2026-12-14",
@@ -428,10 +428,10 @@
   },
   "n": 1,
   "price": {
-   "SPY": 697.43
+   "SPY": 688.57
   },
-  "plan": "10-year yield minus 3-month: +0.60 points. Holds SPY while it is positive.",
-  "updated": "2026-12-16T12:53:57+00:00"
+  "plan": "10-year yield minus 3-month: +0.57 points. Holds SPY while it is positive.",
+  "updated": "2026-12-16T16:41:01+00:00"
  },
  "smallvalue": {
   "start": "2026-12-14",
@@ -467,10 +467,10 @@
   },
   "n": 1,
   "price": {
-   "VBR": 231.01
+   "VBR": 227.06
   },
   "plan": "Holds VBR; the fund does its own rebalancing.",
-  "updated": "2026-12-16T12:53:57+00:00"
+  "updated": "2026-12-16T16:41:01+00:00"
  },
  "overnight": {
   "start": "2026-12-14",
@@ -506,10 +506,10 @@
   },
   "n": 1,
   "price": {
-   "SPY": 697.43
+   "SPY": 688.57
   },
   "plan": "Sells SPY at the next open, then buys again at the close.",
-  "updated": "2026-12-16T12:53:57+00:00"
+  "updated": "2026-12-16T16:41:01+00:00"
  },
  "vaa": {
   "start": "2026-12-14",
@@ -545,10 +545,10 @@
   },
   "n": 1,
   "price": {
-   "SHY": 81.45
+   "SHY": 81.5
   },
   "plan": "Holds SHY. Scores all seven funds again at month-end.",
-  "updated": "2026-12-16T12:53:57+00:00"
+  "updated": "2026-12-16T16:41:01+00:00"
  },
  "sig9": {
   "start": "2026-12-14",
@@ -593,11 +593,11 @@
   },
   "n": 2,
   "price": {
-   "TQQQ": 44.06,
-   "AGG": 96.42
+   "TQQQ": 42.94,
+   "AGG": 96.47
   },
   "plan": "TQQQ balance $59,980 vs. its quarter-end target $65,378. Sells the surplus or buys the shortfall after a quarter-end (the first one at least 45 days after the start).",
-  "updated": "2026-12-16T12:53:57+00:00",
+  "updated": "2026-12-16T16:41:01+00:00",
   "sig9": {
    "base": 59980.166343601544,
    "skip": null,
@@ -638,9 +638,9 @@
   },
   "n": 1,
   "price": {
-   "SPY": 697.43
+   "SPY": 688.57
   },
   "plan": "Stock weight this month: 14%. Resizes at the first close of next month.",
-  "updated": "2026-12-16T12:53:57+00:00"
+  "updated": "2026-12-16T16:41:01+00:00"
  }
 }
