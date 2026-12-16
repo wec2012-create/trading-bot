@@ -65,8 +65,9 @@ jobs:
           python fastbot/paper.py || echo "fast bots skipped (retries next run)"
           python fastbot/paper.py --improved || echo "improved fast bot skipped (retries next run)"
           python futbot/paper.py --improved || echo "improved futures bot skipped (retries next run)"
+          python zdte/paper.py || echo "0DTE bot skipped (retries next run)"
           git config user.name "trading-bot"; git config user.email "trading-bot@users.noreply.github.com"
-          git add crypto_paper.json crypto_equity.csv orb_paper.json futbot_paper.json library_equity.csv library_now.json library_paper.json prop_paper.json fast_paper.json fast_improved_paper.json futbot_improved_paper.json && git commit -qm "crypto $(date -u +%FT%H)" && (git push -q || (git pull --rebase -q && git push -q)) || echo "nothing to commit"
+          git add crypto_paper.json crypto_equity.csv orb_paper.json futbot_paper.json library_equity.csv library_now.json library_paper.json prop_paper.json fast_paper.json fast_improved_paper.json futbot_improved_paper.json zdte_paper.json && git commit -qm "crypto $(date -u +%FT%H)" && (git push -q || (git pull --rebase -q && git push -q)) || echo "nothing to commit"
       - name: refresh prices if stale
         if: env.DAILY != 'true'
         run: python -c "import pandas as p,sys;d=p.read_parquet('data/SPY.parquet').index[-1];sys.exit((p.Timestamp.today()-d).days>4)" || python fetch_free.py
