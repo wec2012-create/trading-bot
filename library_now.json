@@ -2,19 +2,19 @@
  "now": {
   "gem": "Holding EFA",
   "rsi2": "In T-bills, waiting for a dip",
-  "hfea": "UPRO 42% / TMF 58%",
+  "hfea": "UPRO 43% / TMF 57%",
   "lrr": "In T-bills (S&P 500 below its 200-day average)",
   "permanent": "SPY 26% / TLT 25% / GLD 22% / T-bills 27%",
-  "allweather": "VTI 30% / TLT 39% / IEF 15% / GLD 6% / DBC 9%",
+  "allweather": "VTI 31% / TLT 39% / IEF 15% / GLD 6% / DBC 10%",
   "halloween": "Holding SPY (November-April)",
   "shortvol": "Holding SVXY (VIX below VIX3M)",
   "putwrite": "Short 1-month at-the-money S&P 500 puts, cash in T-bills",
   "pairs": "Short KO / long PEP",
-  "yieldcurve": "Holding SPY (10y-3m spread +0.57 pts)",
+  "yieldcurve": "Holding SPY (10y-3m spread +0.62 pts)",
   "smallvalue": "Holding small-cap value stocks (data to Oct 2026)",
   "overnight": "Buys SPY at every close, sells at the next open",
   "vaa": "Holding SHY",
-  "sig9": "TQQQ 41% / bonds 59%",
+  "sig9": "TQQQ 43% / bonds 57%",
   "volman": "14% SPY / 86% T-bills"
  },
  "tpy": {
@@ -35,5 +35,5 @@
   "sig9": 3.3,
   "volman": 10.5
  },
- "asof": "2026-12-15"
+ "asof": "2026-12-16"
 }
