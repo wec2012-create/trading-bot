@@ -189,6 +189,30 @@ if os.path.exists("fast_stats.json"): D["fast"] = json.load(open("fast_stats.jso
 if os.path.exists("fast_paper.json"): D["fastp"] = json.load(open("fast_paper.json"))  # and their simulated accounts
 for k in ("sip", "zdte", "pivot"):  # stocks-in-play opening-range bot, 0DTE options bot: backtest + simulated account
     if os.path.exists(f"{k}_stats.json"): D[k] = {**json.load(open(f"{k}_stats.json")), "paper": json.load(open(f"{k}_paper.json")) if os.path.exists(f"{k}_paper.json") else None}
+if all(k in D for k in ("sip", "zdte", "pivot")):  # "New bots compared": the three bots of Dec 2026 side by side
+    try:
+        def _ser(k, s): x = D[k]; return pd.Series(x["series"][s], pd.to_datetime(x["dates"]))
+        Pv = D["pivot"]; pc = _ser("pivot", "main"); pf = _ser("pivot", "free")
+        def _acct(c, a):  # 2-MNQ profit as a $100,000 account that stops trading once it is empty
+            v = 1e5 + c - c[c.index <= a].iloc[-1]; e = v[v.index >= a]; hit = e[e <= 0]
+            return v.where(v.index < hit.index[0], 0.0) if len(hit) else v, (f"{hit.index[0]:%Y-%m-%d}" if len(hit) else None)
+        a0 = max(pd.Timestamp(D[k]["start"]) for k in ("sip", "zdte", "pivot")); a1 = min(pd.Timestamp(D[k]["asof"]) for k in ("sip", "zdte")); grid = pd.date_range(a0, a1, freq="W-FRI").union([a0, a1])
+        def _on(s): s = s.sort_index(); return s.reindex(s.index.union(grid)).ffill().reindex(grid)
+        com = {"sip": _on(_ser("sip", "net")), "zdte": _on(_ser("zdte", "both")), "spy": _on(_ser("zdte", "spy"))}
+        com = {k: v / v.iloc[0] * 1e5 for k, v in com.items()}; com["pivot"], pe = _acct(pc, a0); com["pivot"] = _on(com["pivot"])
+        def _cs(v):
+            y = (v.index[-1] - v.index[0]).days / 365.25; z = float(v.iloc[-1])
+            return {"cagr": round((z / 1e5) ** (1 / y) - 1, 4) if z > 0 else -1.0, "dd": round(float((v / v.cummax() - 1).min()), 4), "end": round(z)}
+        fa, fe = _acct(pc, pc.index[0]); ff, _ = _acct(pf, pf.index[0])
+        row = lambda st: {"cagr": st["cagr"], "dd": st["dd"], "end": st["end"]}
+        kp = lambda k, i: D[k]["kpi"][i][1]
+        D["newcmp"] = {"from": f"{a0:%Y-%m-%d}", "to": f"{a1:%Y-%m-%d}", "dates": [f"{d:%Y-%m-%d}" for d in grid], "series": {k: [round(float(x), 1) for x in v] for k, v in com.items()},
+                       "common": {k: _cs(v) for k, v in com.items()}, "pivot_empty": pe,
+                       "full": [{"k": "sip", "from": D["sip"]["start"], "to": D["sip"]["asof"], "trades": kp("sip", 0), "win": kp("sip", 1), "real": row(D["sip"]["rows"][0][1]["all"]), "free": row(D["sip"]["rows"][2][1]["all"]), "freelab": "perfect fills (no slippage)"},
+                                {"k": "zdte", "from": D["zdte"]["start"], "to": D["zdte"]["asof"], "trades": kp("zdte", 0), "win": kp("zdte", 1), "real": row(D["zdte"]["rows"][0][1]["all"]), "free": row(D["zdte"]["rows"][4][1]["all"]), "freelab": "no costs"},
+                                {"k": "pivot", "from": Pv["start"], "to": Pv["asof"], "trades": f"{Pv['kpi']['n']:,}", "win": f"{Pv['kpi']['win'] * 100:.0f}%", "real": {**_cs(fa), "empty": fe}, "free": {**_cs(ff), "empty": _acct(pf, pf.index[0])[1]}, "freelab": "no costs",
+                                 "usd": [Pv["rows"][0][7], Pv["rows"][4][7]]}]}
+    except Exception as ex: print("new-bots comparison skipped:", ex)
 if os.path.exists("prop_paper.json"): D["propp"] = json.load(open("prop_paper.json"))  # simulated prop-challenge accounts
 LIB_ADDED = {"gem": "2026-12-14", "rsi2": "2026-12-14", "hfea": "2026-12-14"}  # others: added 2026-12-15 (forward record starts there)
 try:  # Strategy library: 16 published strategies, each on its own page (library/backtest.py)
