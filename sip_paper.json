@@ -1,0 +1,15 @@
+{
+ "start": "2026-12-21",
+ "equity": 100000.0,
+ "spy0": null,
+ "filled": 0,
+ "wins": 0,
+ "hist": {
+  "dates": [],
+  "equity": [],
+  "gross": [],
+  "spy": []
+ },
+ "days": [],
+ "updated": "2026-12-18T05:40:41+00:00"
+}
