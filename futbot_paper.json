@@ -1,56 +1,137 @@
 {
  "start": "2026-12-14",
- "equity": 982163.43,
+ "equity": 980786.35,
  "pos": {
   "ES": 1,
   "YM": 1,
   "RTY": 2,
   "ZT": 1,
   "ZF": 2,
-  "ZN": 1,
+  "ZN": 2,
   "ZB": 1,
   "GC": 4,
   "SI": -1,
-  "HG": -3,
-  "CL": -2,
+  "HG": -2,
+  "CL": -1,
   "ZC": -2,
-  "ZW": -4,
+  "ZW": -6,
   "ZS": 1,
-  "6E": -14,
+  "6E": -11,
   "6J": -1,
-  "6B": -15,
-  "6A": -20,
-  "6C": -16,
+  "6B": -16,
+  "6A": -18,
+  "6C": -17,
   "NG": 1,
-  "PL": -1,
-  "ZL": -1,
   "KE": -1,
   "6S": -1,
   "6N": -2,
   "6M": -4
  },
- "last_day": "2026-12-17",
+ "last_day": "2026-12-18",
  "hist": {
   "dates": [
    "2026-12-14",
    "2026-12-15",
    "2026-12-16",
-   "2026-12-17"
+   "2026-12-17",
+   "2026-12-18"
   ],
   "equity": [
    999532.76,
    993206.27,
    995859.36,
-   982163.43
+   982163.43,
+   980786.35
   ],
   "es": [
    1000000.0,
    982381.66,
    996886.72,
-   1024552.47
+   1024552.47,
+   1043373.66
   ]
  },
  "trades": [
+  {
+   "day": "2026-12-18",
+   "symbol": "ZL",
+   "market": "Soybean oil",
+   "side": "buy",
+   "qty": 1,
+   "price": 59.009998
+  },
+  {
+   "day": "2026-12-18",
+   "symbol": "PL",
+   "market": "Platinum",
+   "side": "buy",
+   "qty": 1,
+   "price": 1321.099976
+  },
+  {
+   "day": "2026-12-18",
+   "symbol": "MCD",
+   "market": "Canadian dollar",
+   "side": "sell",
+   "qty": 1,
+   "price": 0.6959
+  },
+  {
+   "day": "2026-12-18",
+   "symbol": "M6A",
+   "market": "Australian dollar",
+   "side": "buy",
+   "qty": 2,
+   "price": 0.64525
+  },
+  {
+   "day": "2026-12-18",
+   "symbol": "M6B",
+   "market": "British pound",
+   "side": "sell",
+   "qty": 1,
+   "price": 1.2778
+  },
+  {
+   "day": "2026-12-18",
+   "symbol": "M6E",
+   "market": "Euro FX",
+   "side": "buy",
+   "qty": 3,
+   "price": 1.07055
+  },
+  {
+   "day": "2026-12-18",
+   "symbol": "XW",
+   "market": "Wheat",
+   "side": "sell",
+   "qty": 2,
+   "price": 551.75
+  },
+  {
+   "day": "2026-12-18",
+   "symbol": "MCL",
+   "market": "Crude oil",
+   "side": "buy",
+   "qty": 1,
+   "price": 81.050003
+  },
+  {
+   "day": "2026-12-18",
+   "symbol": "MHG",
+   "market": "Copper",
+   "side": "buy",
+   "qty": 1,
+   "price": 5.4665
+  },
+  {
+   "day": "2026-12-18",
+   "symbol": "ZN",
+   "market": "10Y T-Note",
+   "side": "buy",
+   "qty": 1,
+   "price": 106.203125
+  },
   {
    "day": "2026-12-14",
    "symbol": "6M",
@@ -266,54 +347,54 @@
    "symbol": "M6A",
    "market": "Australian dollar",
    "cls": "fx",
-   "qty": -20,
-   "notional": -128930,
-   "weight": -0.1313,
-   "target": -0.1302
+   "qty": -18,
+   "notional": -116145,
+   "weight": -0.1184,
+   "target": -0.1212
   },
   {
    "symbol": "M6B",
    "market": "British pound",
    "cls": "fx",
-   "qty": -15,
-   "notional": -119953,
-   "weight": -0.1221,
-   "target": -0.1203
+   "qty": -16,
+   "notional": -127780,
+   "weight": -0.1303,
+   "target": -0.1302
   },
   {
    "symbol": "MCD",
    "market": "Canadian dollar",
    "cls": "fx",
-   "qty": -16,
-   "notional": -110960,
-   "weight": -0.113,
-   "target": -0.1126
+   "qty": -17,
+   "notional": -118303,
+   "weight": -0.1206,
+   "target": -0.1174
   },
   {
    "symbol": "M6E",
    "market": "Euro FX",
    "cls": "fx",
-   "qty": -14,
-   "notional": -187941,
-   "weight": -0.1914,
-   "target": -0.1906
+   "qty": -11,
+   "notional": -147201,
+   "weight": -0.1501,
+   "target": -0.1457
   },
   {
    "symbol": "6J",
    "market": "Japanese yen",
    "cls": "fx",
    "qty": -1,
-   "notional": -77613,
-   "weight": -0.079,
-   "target": -0.0683
+   "notional": -77813,
+   "weight": -0.0793,
+   "target": -0.0692
   },
   {
    "symbol": "6M",
    "market": "Mexican peso",
    "cls": "fx",
    "qty": -4,
-   "notional": -100140,
-   "weight": -0.102,
+   "notional": -98920,
+   "weight": -0.1009,
    "target": -0.0923
   },
   {
@@ -321,224 +402,205 @@
    "market": "New Zealand dollar",
    "cls": "fx",
    "qty": -2,
-   "notional": -107290,
-   "weight": -0.1092,
-   "target": -0.1239
+   "notional": -107400,
+   "weight": -0.1095,
+   "target": -0.1047
   },
   {
    "symbol": "6S",
    "market": "Swiss franc",
    "cls": "fx",
    "qty": -1,
-   "notional": -145750,
-   "weight": -0.1484,
-   "target": -0.1105
+   "notional": -145331,
+   "weight": -0.1482,
+   "target": -0.0908
   },
   {
    "symbol": "MCL",
    "market": "Crude oil",
    "cls": "energy",
-   "qty": -2,
-   "notional": -16302,
-   "weight": -0.0166,
-   "target": -0.0125
+   "qty": -1,
+   "notional": -8105,
+   "weight": -0.0083,
+   "target": -0.0107
   },
   {
    "symbol": "MES",
    "market": "S&P 500",
    "cls": "equity",
    "qty": 1,
-   "notional": 35981,
-   "weight": 0.0366,
-   "target": 0.0268
+   "notional": 36865,
+   "weight": 0.0376,
+   "target": 0.0297
   },
   {
    "symbol": "MGC",
    "market": "Gold",
    "cls": "metals",
    "qty": 4,
-   "notional": 149384,
-   "weight": 0.1521,
-   "target": 0.1567
+   "notional": 147004,
+   "weight": 0.1499,
+   "target": 0.1599
   },
   {
    "symbol": "MHG",
    "market": "Copper",
    "cls": "metals",
-   "qty": -3,
-   "notional": -40586,
-   "weight": -0.0413,
-   "target": -0.0387
+   "qty": -2,
+   "notional": -27332,
+   "weight": -0.0279,
+   "target": -0.031
   },
   {
    "symbol": "KE",
    "market": "KC wheat",
    "cls": "ags",
    "qty": -1,
-   "notional": -29825,
-   "weight": -0.0304,
-   "target": -0.0182
+   "notional": -29962,
+   "weight": -0.0305,
+   "target": -0.0155
   },
   {
    "symbol": "QG",
    "market": "Natural gas",
    "cls": "energy",
    "qty": 1,
-   "notional": 9018,
-   "weight": 0.0092,
-   "target": 0.0132
-  },
-  {
-   "symbol": "PL",
-   "market": "Platinum",
-   "cls": "metals",
-   "qty": -1,
-   "notional": -65990,
-   "weight": -0.0672,
-   "target": -0.041
+   "notional": 8928,
+   "weight": 0.0091,
+   "target": 0.0112
   },
   {
    "symbol": "M2K",
    "market": "Russell 2000",
    "cls": "equity",
    "qty": 2,
-   "notional": 26706,
-   "weight": 0.0272,
-   "target": 0.0267
+   "notional": 27091,
+   "weight": 0.0276,
+   "target": 0.0273
   },
   {
    "symbol": "SIL",
    "market": "Silver",
    "cls": "metals",
    "qty": -1,
-   "notional": -43322,
-   "weight": -0.0441,
-   "target": -0.0292
+   "notional": -43105,
+   "weight": -0.0439,
+   "target": -0.0241
   },
   {
    "symbol": "MYM",
    "market": "Dow",
    "cls": "equity",
    "qty": 1,
-   "notional": 24485,
-   "weight": 0.0249,
-   "target": 0.035
+   "notional": 25008,
+   "weight": 0.0255,
+   "target": 0.0319
   },
   {
    "symbol": "ZB",
    "market": "30Y T-Bond",
    "cls": "rates",
    "qty": 1,
-   "notional": 107094,
-   "weight": 0.109,
-   "target": 0.1023
+   "notional": 106500,
+   "weight": 0.1086,
+   "target": 0.1037
   },
   {
    "symbol": "XC",
    "market": "Corn",
    "cls": "ags",
    "qty": -2,
-   "notional": -8830,
+   "notional": -8840,
    "weight": -0.009,
-   "target": -0.0078
+   "target": -0.0073
   },
   {
    "symbol": "ZF",
    "market": "5Y T-Note",
    "cls": "rates",
    "qty": 2,
-   "notional": 209281,
-   "weight": 0.2131,
-   "target": 0.1832
-  },
-  {
-   "symbol": "ZL",
-   "market": "Soybean oil",
-   "cls": "ags",
-   "qty": -1,
-   "notional": -34752,
-   "weight": -0.0354,
-   "target": -0.0229
+   "notional": 208859,
+   "weight": 0.213,
+   "target": 0.216
   },
   {
    "symbol": "ZN",
    "market": "10Y T-Note",
    "cls": "rates",
-   "qty": 1,
-   "notional": 106375,
-   "weight": 0.1083,
-   "target": 0.1497
+   "qty": 2,
+   "notional": 212406,
+   "weight": 0.2166,
+   "target": 0.1679
   },
   {
    "symbol": "XK",
    "market": "Soybeans",
    "cls": "ags",
    "qty": 1,
-   "notional": 12595,
-   "weight": 0.0128,
-   "target": 0.0157
+   "notional": 12698,
+   "weight": 0.0129,
+   "target": 0.0136
   },
   {
    "symbol": "ZT",
    "market": "2Y T-Note",
    "cls": "rates",
    "qty": 1,
-   "notional": 203961,
-   "weight": 0.2077,
-   "target": 0.1881
+   "notional": 203633,
+   "weight": 0.2076,
+   "target": 0.2954
   },
   {
    "symbol": "XW",
    "market": "Wheat",
    "cls": "ags",
-   "qty": -4,
-   "notional": -22100,
-   "weight": -0.0225,
-   "target": -0.0196
+   "qty": -6,
+   "notional": -33105,
+   "weight": -0.0338,
+   "target": -0.0335
   }
  ],
- "updated": "2026-12-18T20:36:51+00:00",
+ "updated": "2026-12-19T00:55:43+00:00",
  "targets": {
-  "ES": 0.0268,
-  "NQ": 0.0163,
-  "YM": 0.035,
-  "RTY": 0.0267,
-  "ZT": 0.1881,
-  "ZF": 0.1832,
-  "ZN": 0.1497,
-  "ZB": 0.1023,
-  "GC": 0.1567,
-  "SI": -0.0292,
-  "HG": -0.0387,
-  "CL": -0.0125,
-  "ZC": -0.0078,
-  "ZW": -0.0196,
-  "ZS": 0.0157,
-  "6E": -0.1906,
-  "6J": -0.0683,
-  "6B": -0.1203,
-  "6A": -0.1302,
-  "6C": -0.1126,
-  "NKD": 0.0186,
-  "NG": 0.0132,
-  "HO": -0.0326,
-  "RB": -0.0195,
-  "BZ": -0.0095,
-  "PL": -0.041,
-  "PA": -0.0325,
-  "ZL": -0.0229,
-  "ZM": 0.0089,
-  "KE": -0.0182,
-  "LE": -0.0057,
-  "HE": -0.0055,
-  "GF": -0.0119,
-  "KC": -0.013,
-  "SB": 0.0009,
-  "CC": -0.001,
-  "CT": 0.0147,
-  "6S": -0.1105,
-  "6N": -0.1239,
+  "ES": 0.0297,
+  "NQ": 0.0217,
+  "YM": 0.0319,
+  "RTY": 0.0273,
+  "ZT": 0.2954,
+  "ZF": 0.216,
+  "ZN": 0.1679,
+  "ZB": 0.1037,
+  "GC": 0.1599,
+  "SI": -0.0241,
+  "HG": -0.031,
+  "CL": -0.0107,
+  "ZC": -0.0073,
+  "ZW": -0.0335,
+  "ZS": 0.0136,
+  "6E": -0.1457,
+  "6J": -0.0692,
+  "6B": -0.1302,
+  "6A": -0.1212,
+  "6C": -0.1174,
+  "NKD": 0.0227,
+  "NG": 0.0112,
+  "HO": -0.0264,
+  "RB": -0.0152,
+  "BZ": -0.0084,
+  "PL": -0.0281,
+  "PA": -0.0229,
+  "ZL": -0.0139,
+  "ZM": 0.0035,
+  "KE": -0.0155,
+  "LE": -0.0067,
+  "HE": -0.0075,
+  "GF": -0.0173,
+  "KC": -0.0099,
+  "SB": 0.0007,
+  "CT": 0.0155,
+  "6S": -0.0908,
+  "6N": -0.1047,
   "6M": -0.0923
  },
- "rebalanced": "2026-12-14"
+ "rebalanced": "2026-12-18"
 }
