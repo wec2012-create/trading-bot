@@ -255,8 +255,8 @@
    "market": "Japanese yen",
    "cls": "fx",
    "qty": -1,
-   "notional": -77512,
-   "weight": -0.0788,
+   "notional": -77875,
+   "weight": -0.0792,
    "target": -0.0948
   },
   {
@@ -264,8 +264,8 @@
    "market": "Mexican peso",
    "cls": "fx",
    "qty": -3,
-   "notional": -74370,
-   "weight": -0.0756,
+   "notional": -74130,
+   "weight": -0.0753,
    "target": -0.0948
   },
   {
@@ -291,8 +291,8 @@
    "market": "Crude oil",
    "cls": "energy",
    "qty": -2,
-   "notional": -16250,
-   "weight": -0.0165,
+   "notional": -16138,
+   "weight": -0.0164,
    "target": -0.0142
   },
   {
@@ -363,8 +363,8 @@
    "market": "Dow",
    "cls": "equity",
    "qty": 1,
-   "notional": 24762,
-   "weight": 0.0252,
+   "notional": 25002,
+   "weight": 0.0254,
    "target": 0.0338
   },
   {
@@ -372,8 +372,8 @@
    "market": "30Y T-Bond",
    "cls": "rates",
    "qty": 1,
-   "notional": 107062,
-   "weight": 0.1088,
+   "notional": 106469,
+   "weight": 0.1082,
    "target": 0.1197
   },
   {
@@ -381,8 +381,8 @@
    "market": "5Y T-Note",
    "cls": "rates",
    "qty": 2,
-   "notional": 209188,
-   "weight": 0.2126,
+   "notional": 208875,
+   "weight": 0.2123,
    "target": 0.2209
   },
   {
@@ -390,8 +390,8 @@
    "market": "10Y T-Note",
    "cls": "rates",
    "qty": 2,
-   "notional": 212656,
-   "weight": 0.2161,
+   "notional": 212406,
+   "weight": 0.2159,
    "target": 0.1842
   },
   {
@@ -404,7 +404,7 @@
    "target": -0.0328
   }
  ],
- "updated": "2026-12-20T08:44:52+00:00",
+ "updated": "2026-12-20T12:49:31+00:00",
  "targets": {
   "ES": 0.0346,
   "NQ": 0.0249,
