@@ -26,6 +26,7 @@ jobs:
     env:
       ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
       ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+      NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}  # private ntfy topic for phone alerts (notify.py)
       TZ: America/New_York
       EMBED_PAPER: "1"
       DAILY: ${{ github.event.schedule == '50 21 * * 1-5' || github.event.inputs.mode == 'daily' }}
@@ -68,8 +69,9 @@ jobs:
           python sipbot/paper.py || echo "stocks-in-play bot skipped (retries next run)"
           python zdte/paper.py || echo "0DTE bot skipped (retries next run)"
           python pivotbot/paper.py || echo "NQ pivot bot skipped (retries next run)"
+          python notify.py || echo "phone alerts skipped (retries next run)"   # only here: crypto runs never overlap, so notify_seen.json has one writer
           git config user.name "trading-bot"; git config user.email "trading-bot@users.noreply.github.com"
-          git add crypto_paper.json crypto_equity.csv orb_paper.json futbot_paper.json library_equity.csv library_now.json library_paper.json prop_paper.json fast_paper.json fast_improved_paper.json futbot_improved_paper.json sip_paper.json zdte_paper.json pivot_paper.json data/pivot && git commit -qm "crypto $(date -u +%FT%H)" && (git push -q || (git pull --rebase -q && git push -q)) || echo "nothing to commit"
+          git add crypto_paper.json crypto_equity.csv orb_paper.json futbot_paper.json library_equity.csv library_now.json library_paper.json prop_paper.json fast_paper.json fast_improved_paper.json futbot_improved_paper.json sip_paper.json zdte_paper.json pivot_paper.json data/pivot notify_seen.json && git commit -qm "crypto $(date -u +%FT%H)" && (git push -q || (git pull --rebase -q && git push -q)) || echo "nothing to commit"
       - name: refresh prices if stale
         if: env.DAILY != 'true'
         run: python -c "import pandas as p,sys;d=p.read_parquet('data/SPY.parquet').index[-1];sys.exit((p.Timestamp.today()-d).days>4)" || python fetch_free.py
