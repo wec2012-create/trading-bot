@@ -228,8 +228,8 @@
    "market": "Australian dollar",
    "cls": "fx",
    "qty": -20,
-   "notional": -129990,
-   "weight": -0.1342,
+   "notional": -130290,
+   "weight": -0.1345,
    "target": -0.1195
   },
   {
@@ -237,8 +237,8 @@
    "market": "British pound",
    "cls": "fx",
    "qty": -16,
-   "notional": -127600,
-   "weight": -0.1317,
+   "notional": -127790,
+   "weight": -0.1319,
    "target": -0.1491
   },
   {
@@ -246,8 +246,8 @@
    "market": "Canadian dollar",
    "cls": "fx",
    "qty": -19,
-   "notional": -132772,
-   "weight": -0.1371,
+   "notional": -132848,
+   "weight": -0.1372,
    "target": -0.1493
   },
   {
@@ -255,8 +255,8 @@
    "market": "Euro FX",
    "cls": "fx",
    "qty": -12,
-   "notional": -160665,
-   "weight": -0.1659,
+   "notional": -160807,
+   "weight": -0.166,
    "target": -0.1615
   },
   {
@@ -264,7 +264,7 @@
    "market": "Japanese yen",
    "cls": "fx",
    "qty": -1,
-   "notional": -77813,
+   "notional": -77763,
    "weight": -0.0803,
    "target": -0.0948
   },
@@ -273,7 +273,7 @@
    "market": "Mexican peso",
    "cls": "fx",
    "qty": -3,
-   "notional": -75000,
+   "notional": -74985,
    "weight": -0.0774,
    "target": -0.0948
   },
@@ -282,8 +282,8 @@
    "market": "New Zealand dollar",
    "cls": "fx",
    "qty": -2,
-   "notional": -107890,
-   "weight": -0.1114,
+   "notional": -108050,
+   "weight": -0.1116,
    "target": -0.1177
   },
   {
@@ -291,8 +291,8 @@
    "market": "Swiss franc",
    "cls": "fx",
    "qty": -1,
-   "notional": -145919,
-   "weight": -0.1507,
+   "notional": -146100,
+   "weight": -0.1508,
    "target": -0.1081
   },
   {
@@ -300,8 +300,8 @@
    "market": "Crude oil",
    "cls": "energy",
    "qty": -2,
-   "notional": -16234,
-   "weight": -0.0168,
+   "notional": -16172,
+   "weight": -0.0167,
    "target": -0.0142
   },
   {
@@ -309,8 +309,8 @@
    "market": "S&P 500",
    "cls": "equity",
    "qty": 1,
-   "notional": 37219,
-   "weight": 0.0384,
+   "notional": 37271,
+   "weight": 0.0385,
    "target": 0.0346
   },
   {
@@ -318,8 +318,8 @@
    "market": "Gold",
    "cls": "metals",
    "qty": 5,
-   "notional": 181460,
-   "weight": 0.1874,
+   "notional": 182635,
+   "weight": 0.1886,
    "target": 0.1716
   },
   {
@@ -327,7 +327,7 @@
    "market": "Copper",
    "cls": "metals",
    "qty": -2,
-   "notional": -27460,
+   "notional": -27550,
    "weight": -0.0284,
    "target": -0.0308
   },
@@ -336,8 +336,8 @@
    "market": "Natural gas",
    "cls": "energy",
    "qty": 2,
-   "notional": 15895,
-   "weight": 0.0164,
+   "notional": 15770,
+   "weight": 0.0163,
    "target": 0.0145
   },
   {
@@ -345,8 +345,8 @@
    "market": "Platinum",
    "cls": "metals",
    "qty": -1,
-   "notional": -67280,
-   "weight": -0.0695,
+   "notional": -68290,
+   "weight": -0.0705,
    "target": -0.0303
   },
   {
@@ -354,7 +354,7 @@
    "market": "Russell 2000",
    "cls": "equity",
    "qty": 1,
-   "notional": 13562,
+   "notional": 13572,
    "weight": 0.014,
    "target": 0.0283
   },
@@ -363,8 +363,8 @@
    "market": "Silver",
    "cls": "metals",
    "qty": -1,
-   "notional": -42105,
-   "weight": -0.0435,
+   "notional": -42400,
+   "weight": -0.0438,
    "target": -0.0242
   },
   {
@@ -372,7 +372,7 @@
    "market": "Dow",
    "cls": "equity",
    "qty": 1,
-   "notional": 25276,
+   "notional": 25320,
    "weight": 0.0261,
    "target": 0.0338
   },
@@ -390,7 +390,7 @@
    "market": "5Y T-Note",
    "cls": "rates",
    "qty": 2,
-   "notional": 208547,
+   "notional": 208562,
    "weight": 0.2153,
    "target": 0.2209
   },
@@ -408,12 +408,12 @@
    "market": "Wheat",
    "cls": "ags",
    "qty": -4,
-   "notional": -22140,
+   "notional": -22160,
    "weight": -0.0229,
    "target": -0.0328
   }
  ],
- "updated": "2026-12-24T01:00:17+00:00",
+ "updated": "2026-12-24T04:55:22+00:00",
  "targets": {
   "ES": 0.0346,
   "NQ": 0.0249,
