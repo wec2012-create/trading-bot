@@ -10,7 +10,7 @@
   "shortvol": "Holding SVXY (VIX below VIX3M)",
   "putwrite": "Short 1-month at-the-money S&P 500 puts, cash in T-bills",
   "pairs": "Short KO / long PEP",
-  "yieldcurve": "Holding SPY (10y-3m spread +0.69 pts)",
+  "yieldcurve": "Holding SPY (10y-3m spread +0.70 pts)",
   "smallvalue": "Holding small-cap value stocks (data to Oct 2026)",
   "overnight": "Buys SPY at every close, sells at the next open",
   "vaa": "Holding SHY",
@@ -21,7 +21,7 @@
   "gem": 1.7,
   "rsi2": 8.1,
   "hfea": 4.0,
-  "lrr": 6.4,
+  "lrr": 6.5,
   "permanent": 1.0,
   "allweather": 1.0,
   "halloween": 2.0,
@@ -35,5 +35,5 @@
   "sig9": 3.3,
   "volman": 10.5
  },
- "asof": "2026-12-23"
+ "asof": "2026-12-24"
 }
