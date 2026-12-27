@@ -17,7 +17,7 @@ NOT = {"USDC", "BUSD", "TUSD", "USDP", "PAX", "DAI", "FDUSD", "USD1", "RLUSD", "
        "SUSD", "USDSB", "UST", "USTC", "WBTC", "WBETH", "BETH", "PAXG", "XAUT", "BTCST", "BKRW", "BIDR", "IDRT", "BVND", "TRY", "BRL", "NGN", "RUB", "UAH", "ZAR"}
 LEVERED = re.compile(r"(UP|DOWN|BULL|BEAR)$"); NOT_LEVERED = {"JUP", "SYRUP", "CETUS"}
 LUNA_END = pd.Timestamp("2022-05-13")
-BASE = dict(systems=((55, 20),), risk=0.005, stopn=2.0, nlen=20, trail=None, pyramid=0, step=0.5, btc=None, cost=0.0025, cap=1.0, volsize=None, wcap=None, istop=None, top=None, cash=None)
+BASE = dict(systems=((55, 20),), risk=0.005, stopn=2.0, nlen=20, trail=None, pyramid=0, step=0.5, btc=None, cost=0.0025, cap=1.0, volsize=None, wcap=None, istop=None, top=None, cash=None, rs=None)
 
 
 def sim(p, start=None, lo=None, op=None, qv=None, rate=None, **kw):
@@ -37,6 +37,9 @@ def sim(p, start=None, lo=None, op=None, qv=None, rate=None, **kw):
     if P["top"]:
         a = qv.reindex(index=days, columns=cols).rolling(30, min_periods=30).mean().shift(1)
         elig = (a.rank(axis=1, ascending=False) <= P["top"]).to_numpy()
+    if P["rs"]:  # relative strength: a coin other than BTC may only be bought when its price in BTC is also at a new rs-day high
+        rb = p.div(p["BTC"], axis=0); rsok = (rb > rb.rolling(P["rs"]).max().shift(1)).to_numpy(); rsok[:, cols.index("BTC")] = True
+        elig = elig & rsok
     miss = np.zeros(m, int); idle = 0.0
     ry = (rate.reindex(days.union(rate.index)).ffill().reindex(days).fillna(0).to_numpy() / 100 - P["cash"]).clip(min=0) if P["cash"] is not None else np.zeros(n)
     eq, pos, out, curve = 1.0, {}, [], []
