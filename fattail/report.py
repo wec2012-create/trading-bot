@@ -28,7 +28,7 @@ out = {"start": f"{E.index[0]:%Y-%m-%d}", "asof": f"{E.index[-1]:%Y-%m-%d}", "sp
        "buckets": [[lab, int(((T.R > a) & (T.R <= b)).sum()), round(float(T[(T.R > a) & (T.R <= b)].pl.sum()))] for a, b, lab in bk],
        "coins": [[c, len(f), round(float((f.R > 0).mean()), 3), round(float(f.R.max()), 1), round(float(f.pl.sum()))] for c, f in T.groupby("coin")],
        "big": [[f"{t.in_:%Y-%m-%d}", f"{t.out:%Y-%m-%d}", t.coin, round(t.pin, 6), round(t.pout, 6), int(t.days), round(t.R, 1), round(t.pl)] for t in T.rename(columns={"in": "in_"}).nlargest(15, "R").itertuples()],
-       "improve": IMP["rounds"], "base_score": IMP["base"],
+       "improve": IMP["rounds"], "base_score": IMP["base"], "free": st(C.sim(p, **{**FIN, "cost": 0.0})[0]),
        "tcols": ["Bought", "Sold", "Coin", "Buy price", "Sell price", "Days held", "Exit", "R (profit ÷ risk)", "Profit"],
        "trades": [[f"{t.in_:%Y-%m-%d}", f"{t.out:%Y-%m-%d}", t.coin, round(t.pin, 6), round(t.pout, 6), int(t.days), "stop" if t.why == "stop" else "20-day low", round(t.R, 2), round(t.pl, 2)] for t in T.rename(columns={"in": "in_"}).itertuples()]}
 json.dump(out, open("ctrend_stats.json", "w"), separators=(",", ":")); print(json.dumps({k: out[k] for k in ("rows", "years", "kpi", "buckets", "coins", "big")})[:6000])

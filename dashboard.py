@@ -198,7 +198,7 @@ if all(k in D for k in ("sip", "zdte", "pivot")):  # "New bots compared": the th
             return v.where(v.index < hit.index[0], 0.0) if len(hit) else v, (f"{hit.index[0]:%Y-%m-%d}" if len(hit) else None)
         a0 = max(pd.Timestamp(D[k]["start"]) for k in ("sip", "zdte", "pivot")); a1 = min(pd.Timestamp(D[k]["asof"]) for k in ("sip", "zdte")); grid = pd.date_range(a0, a1, freq="W-FRI").union([a0, a1])
         def _on(s): s = s.sort_index(); return s.reindex(s.index.union(grid)).ffill().reindex(grid)
-        com = {"sip": _on(_ser("sip", "net")), "zdte": _on(_ser("zdte", "both")), "spy": _on(_ser("zdte", "spy"))}
+        com = {"sip": _on(_ser("sip", "net")), "zdte": _on(_ser("zdte", "both")), "spy": _on(_ser("zdte", "spy")), **({"ctrend": _on(_ser("ctrend", "bot"))} if "ctrend" in D else {})}
         com = {k: v / v.iloc[0] * 1e5 for k, v in com.items()}; com["pivot"], pe = _acct(pc, a0); com["pivot"] = _on(com["pivot"])
         def _cs(v):
             y = (v.index[-1] - v.index[0]).days / 365.25; z = float(v.iloc[-1])
@@ -211,7 +211,7 @@ if all(k in D for k in ("sip", "zdte", "pivot")):  # "New bots compared": the th
                        "full": [{"k": "sip", "from": D["sip"]["start"], "to": D["sip"]["asof"], "trades": kp("sip", 0), "win": kp("sip", 1), "real": row(D["sip"]["rows"][0][1]["all"]), "free": row(D["sip"]["rows"][2][1]["all"]), "freelab": "perfect fills (no slippage)"},
                                 {"k": "zdte", "from": D["zdte"]["start"], "to": D["zdte"]["asof"], "trades": kp("zdte", 0), "win": kp("zdte", 1), "real": row(D["zdte"]["rows"][0][1]["all"]), "free": row(D["zdte"]["rows"][4][1]["all"]), "freelab": "no costs"},
                                 {"k": "pivot", "from": Pv["start"], "to": Pv["asof"], "trades": f"{Pv['kpi']['n']:,}", "win": f"{Pv['kpi']['win'] * 100:.0f}%", "real": {**_cs(fa), "empty": fe}, "free": {**_cs(ff), "empty": _acct(pf, pf.index[0])[1]}, "freelab": "no costs",
-                                 "usd": [Pv["rows"][0][7], Pv["rows"][4][7]]}]}
+                                 "usd": [Pv["rows"][0][7], Pv["rows"][4][7]]}] + ([{"k": "ctrend", "from": D["ctrend"]["start"], "to": D["ctrend"]["asof"], "trades": f"{D['ctrend']['kpi']['n']:,}", "win": f"{D['ctrend']['kpi']['win'] * 100:.0f}%", "real": row(D["ctrend"]["rows"][0][1]["all"]), "free": row(D["ctrend"]["free"]), "freelab": "no fees"}] if "ctrend" in D and "free" in D["ctrend"] else [])}
     except Exception as ex: print("new-bots comparison skipped:", ex)
 if os.path.exists("prop_paper.json"): D["propp"] = json.load(open("prop_paper.json"))  # simulated prop-challenge accounts
 LIB_ADDED = {"gem": "2026-12-14", "rsi2": "2026-12-14", "hfea": "2026-12-14"}  # others: added 2026-12-15 (forward record starts there)
