@@ -1,5 +1,6 @@
 """Simulated $100,000 paper account for the crypto trend bot (no broker orders). State: ctrend_paper.json.
-Every run it downloads the 8 coins' finished daily closes (Binance public data) from 300 days before the start, and replays them
+Every run it downloads the finished daily closes and dollar volumes of the 44 coins in crypto.UNIVERSE (Binance public data) from
+300 days before the start, and replays them
 through crypto.sim with the final settings from fattail/improve.json, opening trades only from the start day. Same code as the backtest,
 so a missed run simply catches up. A day counts once its candle has closed (00:00 UTC). python fattail/paper.py"""
 import json, os, sys
@@ -14,8 +15,8 @@ FIN = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "i
 def main():
     now = pd.Timestamp.now(tz="UTC").tz_localize(None)
     st = json.load(open(STATE)) if os.path.exists(STATE) else {"start": f"{now.normalize():%Y-%m-%d}"}  # today's candle is not finished yet: nothing is backfilled
-    s0 = pd.Timestamp(st["start"]); p = pd.DataFrame({c: C.fetch(c, s0 - pd.Timedelta(days=300)) for c in C.COINS}).sort_index()
-    e, T, O = C.sim(p, start=s0, **FIN) if len(p) and p.index[-1] >= s0 else (pd.Series(dtype=float, index=pd.DatetimeIndex([])), pd.DataFrame(), [])
+    s0 = pd.Timestamp(st["start"]); p, qv = C.load(s0 - pd.Timedelta(days=300))
+    e, T, O = C.sim(p, start=s0, qv=qv, **FIN) if len(p) and p.index[-1] >= s0 else (pd.Series(dtype=float, index=pd.DatetimeIndex([])), pd.DataFrame(), [])
     e = e[e.index >= s0]; btc = p.BTC.reindex(e.index)
     fmt = lambda x: round(float(x), 6)
     st.update({"equity": round(float(e.iloc[-1]), 2) if len(e) else CASH, "n": len(T), "wins": int((T.R > 0).sum()) if len(T) else 0, "settings": FIN,

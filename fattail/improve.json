@@ -370,9 +370,347 @@
     "r20": 12,
     "maxR": 88.5
    }
+  },
+  {
+   "title": "Round 4: weak spots and research ideas",
+   "cands": [
+    {
+     "label": "Cap each coin at 25% of the account (big losses came from oversized positions)",
+     "kw": {
+      "wcap": 0.25
+     },
+     "train": {
+      "cagr": 0.7247,
+      "sh": 1.37,
+      "dd": -0.4873
+     },
+     "test": {
+      "cagr": 0.3242,
+      "sh": 1.02,
+      "dd": -0.3157
+     },
+     "all": {
+      "cagr": 0.5411,
+      "sh": 1.23,
+      "dd": -0.5482
+     },
+     "up": "8/10",
+     "n": 239,
+     "win": 0.347,
+     "r10": 25,
+     "r20": 14,
+     "maxR": 228.2
+    },
+    {
+     "label": "Cap each coin at 33% of the account",
+     "kw": {
+      "wcap": 0.33
+     },
+     "train": {
+      "cagr": 0.6928,
+      "sh": 1.35,
+      "dd": -0.4907
+     },
+     "test": {
+      "cagr": 0.296,
+      "sh": 0.95,
+      "dd": -0.3473
+     },
+     "all": {
+      "cagr": 0.5108,
+      "sh": 1.2,
+      "dd": -0.5466
+     },
+     "up": "8/10",
+     "n": 228,
+     "win": 0.346,
+     "r10": 22,
+     "r20": 13,
+     "maxR": 228.2
+    },
+    {
+     "label": "Stop orders that sell during the day instead of at the close (smaller gap losses)",
+     "kw": {
+      "istop": 0.005
+     },
+     "train": {
+      "cagr": 0.4342,
+      "sh": 1.04,
+      "dd": -0.5131
+     },
+     "test": {
+      "cagr": 0.2599,
+      "sh": 0.87,
+      "dd": -0.3327
+     },
+     "all": {
+      "cagr": 0.3572,
+      "sh": 0.97,
+      "dd": -0.5691
+     },
+     "up": "7/10",
+     "n": 278,
+     "win": 0.248,
+     "r10": 18,
+     "r20": 12,
+     "maxR": 228.2
+    },
+    {
+     "label": "Size by volatility: risk x 80% / the coin's 30-day volatility (research: volatility targeting)",
+     "kw": {
+      "volsize": 0.8
+     },
+     "train": {
+      "cagr": 0.4891,
+      "sh": 1.15,
+      "dd": -0.4762
+     },
+     "test": {
+      "cagr": 0.2793,
+      "sh": 0.89,
+      "dd": -0.3465
+     },
+     "all": {
+      "cagr": 0.3958,
+      "sh": 1.04,
+      "dd": -0.5245
+     },
+     "up": "7/10",
+     "n": 200,
+     "win": 0.325,
+     "r10": 18,
+     "r20": 11,
+     "maxR": 60.6
+    },
+    {
+     "label": "Three breakout speeds 20/55/100 days (research: an ensemble of lookbacks)",
+     "kw": {
+      "systems": [
+       [
+        20,
+        10
+       ],
+       [
+        55,
+        20
+       ],
+       [
+        100,
+        50
+       ]
+      ]
+     },
+     "train": {
+      "cagr": 0.7078,
+      "sh": 1.37,
+      "dd": -0.4286
+     },
+     "test": {
+      "cagr": 0.3948,
+      "sh": 1.16,
+      "dd": -0.3635
+     },
+     "all": {
+      "cagr": 0.5667,
+      "sh": 1.28,
+      "dd": -0.4706
+     },
+     "up": "8/10",
+     "n": 868,
+     "win": 0.335,
+     "r10": 73,
+     "r20": 34,
+     "maxR": 228.2
+    },
+    {
+     "label": "Top 20 coins instead of top 8 (research: up to 20 coins)",
+     "kw": {
+      "top": 20
+     },
+     "train": {
+      "cagr": 0.8341,
+      "sh": 1.37,
+      "dd": -0.4951
+     },
+     "test": {
+      "cagr": 0.1234,
+      "sh": 0.5,
+      "dd": -0.4121
+     },
+     "all": {
+      "cagr": 0.4885,
+      "sh": 1.06,
+      "dd": -0.5385
+     },
+     "up": "7/10",
+     "n": 364,
+     "win": 0.277,
+     "r10": 30,
+     "r20": 18,
+     "maxR": 140.5
+    },
+    {
+     "label": "Top 12 coins",
+     "kw": {
+      "top": 12
+     },
+     "train": {
+      "cagr": 0.5941,
+      "sh": 1.19,
+      "dd": -0.5573
+     },
+     "test": {
+      "cagr": 0.1311,
+      "sh": 0.54,
+      "dd": -0.3482
+     },
+     "all": {
+      "cagr": 0.3773,
+      "sh": 0.96,
+      "dd": -0.5976
+     },
+     "up": "6/10",
+     "n": 300,
+     "win": 0.28,
+     "r10": 23,
+     "r20": 13,
+     "maxR": 228.2
+    },
+    {
+     "label": "Risk 0.75% per trade",
+     "kw": {
+      "risk": 0.0075
+     },
+     "train": {
+      "cagr": 0.6449,
+      "sh": 1.34,
+      "dd": -0.4212
+     },
+     "test": {
+      "cagr": 0.3175,
+      "sh": 1.05,
+      "dd": -0.3188
+     },
+     "all": {
+      "cagr": 0.4965,
+      "sh": 1.23,
+      "dd": -0.4672
+     },
+     "up": "8/10",
+     "n": 249,
+     "win": 0.349,
+     "r10": 25,
+     "r20": 14,
+     "maxR": 228.2
+    },
+    {
+     "label": "Only buy while Bitcoin is above its 200-day average (fewer bear-market losses)",
+     "kw": {
+      "btc": 200
+     },
+     "train": {
+      "cagr": 0.5269,
+      "sh": 1.27,
+      "dd": -0.3136
+     },
+     "test": {
+      "cagr": 0.2599,
+      "sh": 0.89,
+      "dd": -0.3464
+     },
+     "all": {
+      "cagr": 0.4068,
+      "sh": 1.12,
+      "dd": -0.4422
+     },
+     "up": "7/10",
+     "n": 168,
+     "win": 0.363,
+     "r10": 17,
+     "r20": 11,
+     "maxR": 228.2
+    }
+   ],
+   "kept": null,
+   "after": {
+    "train": {
+     "cagr": 0.6249,
+     "sh": 1.29,
+     "dd": -0.498
+    },
+    "test": {
+     "cagr": 0.2699,
+     "sh": 0.89,
+     "dd": -0.3529
+    },
+    "all": {
+     "cagr": 0.4629,
+     "sh": 1.14,
+     "dd": -0.5591
+    },
+    "up": "8/10",
+    "n": 225,
+    "win": 0.333,
+    "r10": 21,
+    "r20": 13,
+    "maxR": 228.2
+   }
   }
  ],
+ "coinlist": {
+  "label": "Coin list: the 8 coins with the most trading volume each day, from 44 (instead of 8 picked by hand)",
+  "kw": {
+   "top": 8
+  },
+  "before": {
+   "train": {
+    "cagr": 0.5655,
+    "sh": 1.24,
+    "dd": -0.49
+   },
+   "test": {
+    "cagr": 0.1844,
+    "sh": 0.67,
+    "dd": -0.3243
+   },
+   "all": {
+    "cagr": 0.3901,
+    "sh": 1.03,
+    "dd": -0.5456
+   },
+   "up": "6/10",
+   "n": 212,
+   "win": 0.321,
+   "r10": 20,
+   "r20": 12,
+   "maxR": 88.5
+  },
+  "after": {
+   "train": {
+    "cagr": 0.6249,
+    "sh": 1.29,
+    "dd": -0.498
+   },
+   "test": {
+    "cagr": 0.2699,
+    "sh": 0.89,
+    "dd": -0.3529
+   },
+   "all": {
+    "cagr": 0.4629,
+    "sh": 1.14,
+    "dd": -0.5591
+   },
+   "up": "8/10",
+   "n": 225,
+   "win": 0.333,
+   "r10": 21,
+   "r20": 13,
+   "maxR": 228.2
+  }
+ },
  "final": {
-  "risk": 0.01
+  "risk": 0.01,
+  "top": 8
  }
 }
