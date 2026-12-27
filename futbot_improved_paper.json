@@ -321,8 +321,8 @@
    "market": "Gold",
    "cls": "metals",
    "qty": 5,
-   "notional": 182335,
-   "weight": 0.1897,
+   "notional": 182575,
+   "weight": 0.1899,
    "target": 0.1716
   },
   {
@@ -330,8 +330,8 @@
    "market": "Copper",
    "cls": "metals",
    "qty": -2,
-   "notional": -27275,
-   "weight": -0.0284,
+   "notional": -27562,
+   "weight": -0.0287,
    "target": -0.0308
   },
   {
@@ -339,8 +339,8 @@
    "market": "Natural gas",
    "cls": "energy",
    "qty": 2,
-   "notional": 17220,
-   "weight": 0.0179,
+   "notional": 15630,
+   "weight": 0.0163,
    "target": 0.0145
   },
   {
@@ -348,7 +348,7 @@
    "market": "Platinum",
    "cls": "metals",
    "qty": -1,
-   "notional": -68945,
+   "notional": -68880,
    "weight": -0.0717,
    "target": -0.0303
   },
@@ -384,7 +384,7 @@
    "market": "30Y T-Bond",
    "cls": "rates",
    "qty": 1,
-   "notional": 105719,
+   "notional": 105781,
    "weight": 0.11,
    "target": 0.1197
   },
@@ -393,8 +393,8 @@
    "market": "5Y T-Note",
    "cls": "rates",
    "qty": 2,
-   "notional": 208859,
-   "weight": 0.2173,
+   "notional": 208547,
+   "weight": 0.2169,
    "target": 0.2209
   },
   {
@@ -402,8 +402,8 @@
    "market": "10Y T-Note",
    "cls": "rates",
    "qty": 2,
-   "notional": 211781,
-   "weight": 0.2203,
+   "notional": 211844,
+   "weight": 0.2204,
    "target": 0.1842
   },
   {
@@ -416,7 +416,7 @@
    "target": -0.0328
   }
  ],
- "updated": "2026-12-27T08:46:17+00:00",
+ "updated": "2026-12-27T12:51:26+00:00",
  "targets": {
   "ES": 0.0346,
   "NQ": 0.0249,
