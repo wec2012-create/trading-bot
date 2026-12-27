@@ -1,5 +1,6 @@
 """Build site/index.html (interactive, self-contained) from equity.csv + data/. Run after backtest.py."""
 import json, os
+import numpy as np
 import pandas as pd
 import backtest as bt
 from strategy import STRATEGIES
@@ -189,6 +190,18 @@ if os.path.exists("fast_stats.json"): D["fast"] = json.load(open("fast_stats.jso
 if os.path.exists("fast_paper.json"): D["fastp"] = json.load(open("fast_paper.json"))  # and their simulated accounts
 for k in ("sip", "zdte", "pivot", "ctrend"):  # stocks-in-play opening-range bot, 0DTE options bot: backtest + simulated account
     if os.path.exists(f"{k}_stats.json"): D[k] = {**json.load(open(f"{k}_stats.json")), "paper": json.load(open(f"{k}_paper.json")) if os.path.exists(f"{k}_paper.json") else None}
+if "ctrend" in D and "weekly" in D["ctrend"] and "v5" in E:  # crypto trend mixed with the ETF bot: weekly, rebalanced monthly
+    try:
+        _w = D["ctrend"].pop("weekly"); _c = pd.Series(_w["bot"], pd.to_datetime(_w["dates"]))
+        _r = pd.concat([E["v5"].resample("W-FRI").last(), _c], axis=1, keys=["etf", "ct"]).dropna().pct_change().dropna()
+        def _mix(k):
+            out = []
+            for _, g in _r.groupby(_r.index.to_period("M")):
+                a_ = (1 + g).cumprod(); v_ = (1 - k) * a_.etf + k * a_.ct; out.append(v_ / np.r_[1, v_.values[:-1]] - 1)
+            rr = pd.concat(out); eq = (1 + rr).cumprod(); y = (eq.index[-1] - eq.index[0]).days / 365.25; yr = eq.groupby(eq.index.year).last(); yr = yr / yr.shift(1).fillna(1) - 1
+            return {"k": k, "cagr": round(float(eq.iloc[-1] ** (1 / y) - 1), 4), "sh": round(float(rr.mean() / rr.std() * 52 ** .5), 2), "dd": round(float((eq / eq.cummax() - 1).min()), 4), "worst": round(float(yr.min()), 4), "end": round(float(eq.iloc[-1] * 1e5))}
+        D["ctrend"]["mix"] = {"from": f"{_r.index[0]:%Y-%m-%d}", "to": f"{_r.index[-1]:%Y-%m-%d}", "corr": round(float(_r.corr().iloc[0, 1]), 2), "rows": [_mix(k) for k in (0, .1, .2, .3, .5, 1)]}
+    except Exception as ex: print("crypto trend mix skipped:", ex)
 if all(k in D for k in ("sip", "zdte", "pivot")):  # "New bots compared": the three bots of Dec 2026 side by side
     try:
         def _ser(k, s): x = D[k]; return pd.Series(x["series"][s], pd.to_datetime(x["dates"]))

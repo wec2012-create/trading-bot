@@ -3,13 +3,14 @@ Rule (set before running): in each round, keep the candidate with the best train
 Rounds 1-3 used the 8 hand-picked coins. Then the coin list itself was fixed (see COINLIST below), and round 4 tried fixes for the weak
 spots found in the backtest and ideas from published research, under the same rule. By round 4 the 2023+ years had been seen, so the
 extra check there is coins the bot never traded.
-python fattail/improve.py <universe.parquet: columns (field o/l/c/qv, coin)>  -> fattail/improve.json"""
+python fattail/improve.py <allpairs.parquet: columns (field o/l/c/qv, coin), every Binance USDT coin> <irx.parquet: T-bill yield>  -> fattail/improve.json"""
 import json, os, sys
 import numpy as np, pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import crypto as C
 
-U = pd.read_parquet(sys.argv[1]); PA, LO, OP, QV = (U[k] for k in ("c", "l", "o", "qv")); p = PA[C.COINS].dropna(how="all"); SPLIT = "2023-01-01"
+U = pd.read_parquet(sys.argv[1]); PA, QV = C.clean(U["c"], U["qv"]); LO, OP = C.split_luna(U["l"])[PA.columns], C.split_luna(U["o"])[PA.columns]
+RATE = pd.read_parquet(sys.argv[2]).iloc[:, 0]; p = PA[C.COINS].dropna(how="all"); SPLIT = "2023-01-01"
 
 
 def st(e):
@@ -18,7 +19,7 @@ def st(e):
 
 
 def score(kw):
-    e, T, _ = C.sim(PA, qv=QV, lo=LO, op=OP, **kw) if kw.get("top") else C.sim(p, lo=LO, op=OP, **kw); tr, te = e[e.index < SPLIT], e[e.index >= pd.Timestamp(SPLIT) - pd.Timedelta(days=1)]
+    e, T, _ = C.sim(PA, qv=QV, lo=LO, op=OP, rate=RATE, **kw) if kw.get("top") else C.sim(p, lo=LO, op=OP, rate=RATE, **kw); tr, te = e[e.index < SPLIT], e[e.index >= pd.Timestamp(SPLIT) - pd.Timedelta(days=1)]
     yr = e.groupby(e.index.year).last(); yr = yr / yr.shift(1).fillna(1e5) - 1
     return {"train": st(tr), "test": st(te), "all": st(e), "up": f"{int((yr > 0).sum())}/{len(yr)}", "n": len(T), "win": round(float((T.R > 0).mean()), 3), "r10": int((T.R >= 10).sum()), "r20": int((T.R >= 20).sum()), "maxR": round(float(T.R.max()), 1)}
 
@@ -42,10 +43,15 @@ for title, cands in ROUNDS:
     print(title, "->", lab if keep else "nothing kept", best["train"]["sh"], best["test"]["sh"])
 # The coin list. The 8 coins above were picked in 2026 with hindsight (coins that are still big today), which flatters any backtest.
 # Fix, decided for honesty and not by score: same number of coins, but chosen by rule each day = the 8 with the most dollar volume
-# over the last 30 days, out of 44 coins that includes ones that later collapsed or were delisted.
-COINLIST = ("Coin list: the 8 coins with the most trading volume each day, from 44 (instead of 8 picked by hand)", {"top": 8})
+# over the last 30 days, out of every coin Binance has listed against USDT, including ones that later collapsed or were delisted.
+COINLIST = (f"Coin list: the 8 coins with the most trading volume each day, out of all {PA.shape[1]} coins Binance has listed (instead of 8 picked by hand)", {"top": 8})
 old = best; cur = {**cur, **COINLIST[1]}; best = score(cur)
 log["coinlist"] = {"label": COINLIST[0], "kw": COINLIST[1], "before": old, "after": best}; print("coin list", best["train"]["sh"], best["test"]["sh"])
+# Idle cash: the bot is mostly in cash, which earned nothing in the backtest. Not a trading rule, so not judged by score: parked in
+# T-bills it earns the 13-week T-bill yield; 0.3% a year is taken off for fund fees and keeping some cash on hand.
+CASH = ("Idle cash earns the T-bill yield minus 0.3% a year", {"cash": 0.003})
+old = best; cur = {**cur, **CASH[1]}; best = score(cur)
+log["cash"] = {"label": CASH[0], "kw": CASH[1], "before": old, "after": best}; print("cash", best["train"]["sh"], best["test"]["sh"])
 R4 = ("Round 4: weak spots and research ideas", [("Cap each coin at 25% of the account (big losses came from oversized positions)", {"wcap": 0.25}),
                                                 ("Cap each coin at 33% of the account", {"wcap": 0.33}),
                                                 ("Stop orders that sell during the day instead of at the close (smaller gap losses)", {"istop": 0.005}),

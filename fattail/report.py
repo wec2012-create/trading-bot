@@ -1,20 +1,23 @@
-"""Backtest numbers for the site -> ctrend_stats.json. python fattail/report.py <universe.parquet (same as improve.py)>"""
+"""Backtest numbers for the site -> ctrend_stats.json. python fattail/report.py <allpairs.parquet> <irx.parquet> (same as improve.py)"""
 import json, os, sys
 import numpy as np, pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import crypto as C
-U = pd.read_parquet(sys.argv[1]); PA, QV = U["c"], U["qv"]; p = PA[C.COINS].dropna(how="all")
+U = pd.read_parquet(sys.argv[1]); PA, QV = C.clean(U["c"], U["qv"]); p = PA[C.COINS].dropna(how="all"); RATE = pd.read_parquet(sys.argv[2]).iloc[:, 0]
 IMP = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "improve.json"))); FIN = IMP["final"]; SPLIT = pd.Timestamp("2023-01-01")
-PREV = {k: v for k, v in FIN.items() if k != "top"}  # the version before the coin-list change: same settings on the 8 hand-picked coins
-run = lambda q, **kw: C.sim(PA, qv=QV, **kw) if kw.get("top") else C.sim(q, **kw)
+PREV = {"risk": 0.01}  # the version before this update: rounds 1-3 on the 8 hand-picked coins
+run = lambda q, **kw: C.sim(PA, qv=QV, rate=RATE, **kw) if kw.get("top") else C.sim(q, rate=RATE, **kw)
 E, T, O = run(p, **FIN); B, TB, _ = C.sim(p); PV, TP, _ = C.sim(p, **PREV)
 # holding benchmark: equal weight in the same top-8-by-volume coins the bot may buy each day, rebalanced daily
 top = (QV.rolling(30, min_periods=30).mean().shift(1).rank(axis=1, ascending=False) <= FIN.get("top", 99)).reindex(E.index)
 rr = PA.pct_change(fill_method=None).reindex(E.index).where(top); hold = 1e5 * (1 + rr.mean(axis=1).fillna(0)).cumprod()
 btc = 1e5 * p.BTC.reindex(E.index) / p.BTC.reindex(E.index).iloc[0]
 S = {"bot": E, "prev": PV, "base": B, "hold": hold, "btc": btc}
-# fresh check: the earlier 8-coin rules on coins they never saw (every coin outside the hand-picked 8, all trading from 2019)
-NEWC = [c for c in PA.columns if c not in C.COINS]; FE, FT, _ = C.sim(PA[NEWC].loc["2018-06-01":], **PREV); FE = FE[FE.index >= "2019-01-01"]
+# fresh check: the earlier rules on coins they never saw: the 8 most-traded each day, leaving out the hand-picked 8
+# coins Alpaca sold on 2026-12-26 (for a real-money version through Alpaca); POL was MATIC until 2024
+ALP = [c for c in ["BTC", "ETH", "XRP", "LTC", "ADA", "LINK", "DOGE", "SOL", "AVAX", "DOT", "BCH", "UNI", "FIL", "XTZ", "BAT", "MATIC", "POL", "AAVE", "CRV", "LDO", "GRT", "SUSHI", "YFI", "SHIB", "PEPE", "ARB", "ONDO", "RENDER", "WIF", "BONK", "TRUMP", "HYPE", "SKY"] if c in PA.columns]
+AE, AT, _ = C.sim(PA[ALP], qv=QV[ALP], rate=RATE, **FIN)
+NEWC = [c for c in PA.columns if c not in C.COINS]; FE, FT, _ = C.sim(PA[NEWC], qv=QV[NEWC], top=8, **PREV); FE = FE[FE.index >= "2019-01-01"]
 
 
 def st(e):
@@ -35,7 +38,7 @@ out = {"start": f"{E.index[0]:%Y-%m-%d}", "asof": f"{E.index[-1]:%Y-%m-%d}", "sp
        "buckets": [[lab, int(((T.R > a) & (T.R <= b)).sum()), round(float(T[(T.R > a) & (T.R <= b)].pl.sum()))] for a, b, lab in bk],
        "coins": [[c, len(f), round(float((f.R > 0).mean()), 3), round(float(f.R.max()), 1), round(float(f.pl.sum()))] for c, f in T.groupby("coin")],
        "big": [[f"{t.in_:%Y-%m-%d}", f"{t.out:%Y-%m-%d}", t.coin, round(t.pin, 6), round(t.pout, 6), int(t.days), round(t.R, 1), round(t.pl)] for t in T.rename(columns={"in": "in_"}).nlargest(15, "R").itertuples()],
-       "improve": IMP["rounds"], "base_score": IMP["base"], "coinlist": IMP["coinlist"], "universe": len(C.UNIVERSE),
+       "improve": IMP["rounds"], "base_score": IMP["base"], "coinlist": IMP["coinlist"], "universe": int(PA.shape[1]), "cashstep": IMP["cash"], "alpaca": {**win(AE)["all"], "test": win(AE)["test"], "n": len(AT), "coins": len(ALP)}, "weekly": {"dates": [f"{d:%Y-%m-%d}" for d in E.resample("W-FRI").last().index], "bot": [round(float(v), 1) for v in E.resample("W-FRI").last()]},
        "fresh": {**st(FE), "n": len(FT), "coins": len(NEWC), "r10": int((FT.R >= 10).sum()), "from": f"{FE.index[0]:%Y-%m-%d}"}, "cmp": {"lt2": [int((TP.R < -2).sum()), int((T.R < -2).sum())], "min": [round(float(TP.R.min()), 1), round(float(T.R.min()), 1)]}, "free": st(run(p, **{**FIN, "cost": 0.0})[0]),
        "tcols": ["Bought", "Sold", "Coin", "Buy price", "Sell price", "Days held", "Exit", "R (profit ÷ risk)", "Profit"],
        "trades": [[f"{t.in_:%Y-%m-%d}", f"{t.out:%Y-%m-%d}", t.coin, round(t.pin, 6), round(t.pout, 6), int(t.days), {"stop": "stop", "halted": "trading halted"}.get(t.why, "20-day low"), round(t.R, 2), round(t.pl, 2)] for t in T.rename(columns={"in": "in_"}).itertuples()]}

@@ -4,22 +4,26 @@ Improvements were chosen in three rounds on 2017-08 to 2022-12 ONLY (rule: keep 
 at least 0.1); 2023 on was left untouched as the test. See fattail/improve.py for every candidate tried and its numbers.
 Trading: decisions on each daily close, filled at that close (the bot runs minutes later) with 0.25% fees+slippage each way.
 Long only, no borrowing: all positions together at most 100% of the account; idle cash earns nothing."""
+import re
 import numpy as np, pandas as pd
 
 COINS = ["BTC", "ETH", "XRP", "LTC", "ADA", "XLM", "NEO", "TRX"]  # the first, hand-picked list (kept for comparison)
-# Round 4: the bot now picks its coins by rule from this wider list: each day it may only open trades in the 8 coins with the most
-# Binance dollar volume over the last 30 days. The list includes coins that later collapsed or were delisted (LUNA, FTT, SRM, WAVES,
-# BTT, ...), so the backtest does not only contain the survivors. LUNA is split at its May 2022 collapse: the coin that trades
-# as LUNA since 2022-05-31 is a different coin ("LUNA2").
-UNIVERSE = COINS + ["BNB", "DOGE", "LINK", "BCH", "ETC", "ATOM", "SOL", "DOT", "AVAX", "MATIC", "EOS", "XMR", "FIL", "UNI", "LUNA", "LUNC", "FTT", "WAVES", "OMG",
-                    "SRM", "ICX", "IOTA", "ONT", "QTUM", "ZEC", "DASH", "XTZ", "VET", "BAT", "ZIL", "ALGO", "WAN", "HOT", "BTT", "MKR", "COMP"]
+# Since round 4 the bot picks its coins by rule from every coin Binance has listed against USDT (including ones that collapsed or were
+# delisted: LUNA, FTT, SRM, ...): each day it may only open trades in the 8 with the most dollar volume over the last 30 days.
+# Not coins: stablecoins, fiat, gold and wrapped copies of other coins (NOT, plus anything whose price moved under 3% in 30 days),
+# and Binance's leveraged tokens (BTCUP, ETHDOWN, ...). LUNA is split at its May 2022 collapse: the coin that trades as LUNA since
+# 2022-05-31 is a different coin ("LUNA2").
+NOT = {"USDC", "BUSD", "TUSD", "USDP", "PAX", "DAI", "FDUSD", "USD1", "RLUSD", "U", "AEUR", "EUR", "EURI", "GBP", "AUD", "USDE", "PYUSD", "XUSD", "BFUSD", "USDS",
+       "SUSD", "USDSB", "UST", "USTC", "WBTC", "WBETH", "BETH", "PAXG", "XAUT", "BTCST", "BKRW", "BIDR", "IDRT", "BVND", "TRY", "BRL", "NGN", "RUB", "UAH", "ZAR"}
+LEVERED = re.compile(r"(UP|DOWN|BULL|BEAR)$"); NOT_LEVERED = {"JUP", "SYRUP", "CETUS"}
 LUNA_END = pd.Timestamp("2022-05-13")
-BASE = dict(systems=((55, 20),), risk=0.005, stopn=2.0, nlen=20, trail=None, pyramid=0, step=0.5, btc=None, cost=0.0025, cap=1.0, volsize=None, wcap=None, istop=None, top=None)
+BASE = dict(systems=((55, 20),), risk=0.005, stopn=2.0, nlen=20, trail=None, pyramid=0, step=0.5, btc=None, cost=0.0025, cap=1.0, volsize=None, wcap=None, istop=None, top=None, cash=None)
 
 
-def sim(p, start=None, lo=None, op=None, qv=None, **kw):
+def sim(p, start=None, lo=None, op=None, qv=None, rate=None, **kw):
     """p: daily closes (columns = coins); lo/op: daily lows/opens, only needed with istop (stop orders that fill during the day).
     qv: daily dollar volume, only needed with top (new entries only in the top-N coins by 30-day average volume, known the day before).
+    rate: annual T-bill yield in % by day (only needed with cash): idle cash earns it minus the cash setting (fund fees, a cash buffer).
     Returns (equity Series, closed trades DataFrame, open positions list)."""
     P = {**BASE, **kw}; cols = list(p.columns); X = p.to_numpy(float); days = p.index; n, m = X.shape
     d = p.diff(); live = d.ne(0) & d.notna(); N = d.abs().where(live).rolling(P["nlen"], min_periods=P["nlen"] // 2).mean().to_numpy()
@@ -33,10 +37,12 @@ def sim(p, start=None, lo=None, op=None, qv=None, **kw):
     if P["top"]:
         a = qv.reindex(index=days, columns=cols).rolling(30, min_periods=30).mean().shift(1)
         elig = (a.rank(axis=1, ascending=False) <= P["top"]).to_numpy()
-    miss = np.zeros(m, int)
+    miss = np.zeros(m, int); idle = 0.0
+    ry = (rate.reindex(days.union(rate.index)).ffill().reindex(days).fillna(0).to_numpy() / 100 - P["cash"]).clip(min=0) if P["cash"] is not None else np.zeros(n)
     eq, pos, out, curve = 1.0, {}, [], []
     s0 = 0 if start is None else int(np.searchsorted(days, pd.Timestamp(start)))
     for t in range(1, n):
+        eq += idle * ry[t - 1] * (days[t] - days[t - 1]).days / 365  # interest on yesterday's idle cash, at yesterday's known yield
         for k, q in pos.items():  # mark to market
             j = k[0]
             if np.isfinite(X[t, j]) and np.isfinite(X[t - 1, j]): eq += q["units"] * (X[t, j] - X[t - 1, j])
@@ -82,6 +88,7 @@ def sim(p, start=None, lo=None, op=None, qv=None, **kw):
                 q = pos[k]; q["avg"] = (q["avg"] * q["units"] + px * units) / (q["units"] + units); q["units"] += units; q["cost"] += c; q["risk"] += units * P["stopn"] * nn
                 q["last"] = px; q["adds"] += 1; q["stop"] = max(q["stop"], px - P["stopn"] * nn)
         if t < s0: eq, pos, out = 1.0, {}, []
+        idle = max(0.0, eq - sum(q["units"] * X[t, kk[0]] for kk, q in pos.items() if np.isfinite(X[t, kk[0]])))
         curve.append(eq)
     opn = [{"coin": cols[k[0]], "sys": k[1], "in": days[q["t"]], "pin": q["p0"], "avg": q["avg"], "units": q["units"] * 1e5, "stop": q["stop"], "adds": q["adds"], "value": q["units"] * X[-1, k[0]] * 1e5, "R": (q["units"] * (X[-1, k[0]] - q["avg"]) - q["cost"]) / q["risk"]} for k, q in pos.items()]
     return pd.Series(curve, days[1:]) * 1e5, pd.DataFrame(out), opn
@@ -97,7 +104,9 @@ def fetch(coin, since, full=False):
     while True:
         for k in range(4):
             try:
-                r = requests.get("https://data-api.binance.vision/api/v3/klines", params={"symbol": coin + "USDT", "interval": "1d", "startTime": t, "limit": 1000}, timeout=30); r.raise_for_status(); j = r.json(); break
+                r = requests.get("https://data-api.binance.vision/api/v3/klines", params={"symbol": coin + "USDT", "interval": "1d", "startTime": t, "limit": 1000}, timeout=30)
+                if r.status_code == 400: j = []; break  # symbol not served
+                r.raise_for_status(); j = r.json(); break
             except Exception:
                 if k == 3: raise
                 time.sleep(3)
@@ -118,14 +127,36 @@ def split_luna(f):
     return f
 
 
-def load(since):
-    """Closes and dollar volumes of every coin in UNIVERSE (a coin Binance no longer serves, or not listed yet, is skipped)."""
-    d = {}
-    for c in UNIVERSE:
-        try: f = fetch(c, since, full=True)
-        except Exception: continue
-        if len(f): d[c] = f
+def clean(p, v):
+    """Daily closes p and dollar volumes v of all coins -> (closes, volumes) without the non-coins; volume is blanked on days a coin
+    is too calm to be a real coin (price range under 3% over 30 days), so it cannot rank among the 8."""
+    p = split_luna(p); v = split_luna(v).where(p.notna())
+    cols = [c for c in p.columns if c not in NOT and not (LEVERED.search(c) and c not in NOT_LEVERED)]
+    p, v = p[cols], v[cols]; calm = p.rolling(30).max() / p.rolling(30).min() < 1.03
+    return p, v.where(~calm)
+
+
+def symbols():
+    """Every coin Binance lists (or once listed and still serves) against USDT."""
+    import requests
+    ex = requests.get("https://data-api.binance.vision/api/v3/exchangeInfo", timeout=60).json()["symbols"]
+    return sorted({s["baseAsset"] for s in ex if s["quoteAsset"] == "USDT"})
+
+
+def load(since, extra=()):
+    """Closes and dollar volumes of every Binance USDT coin from `since` (coins with no candles then are left out).
+    Raises if any download keeps failing, so a run never replays with a coin missing."""
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(6) as ex: got = list(ex.map(lambda c: (c, fetch(c, since, full=True)), sorted(set(symbols()) | set(extra))))
+    d = {c: f for c, f in got if len(f)}
     if not d: return pd.DataFrame(), pd.DataFrame()
     a = pd.concat(d, axis=1).sort_index()
-    p, v = split_luna(a.xs("c", axis=1, level=1)), split_luna(a.xs("qv", axis=1, level=1))
-    return p, v.where(p.notna())
+    return clean(a.xs("c", axis=1, level=1), a.xs("qv", axis=1, level=1))
+
+
+def tbill(since):
+    """13-week US T-bill yield in % by day (Yahoo ^IRX), for interest on idle cash."""
+    import yfinance as yf
+    r = yf.download("^IRX", start=f"{pd.Timestamp(since) - pd.Timedelta(days=10):%Y-%m-%d}", progress=False, auto_adjust=False)["Close"].squeeze().dropna()
+    if not len(r): raise RuntimeError("no T-bill data")
+    return r
