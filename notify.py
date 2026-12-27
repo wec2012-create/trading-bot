@@ -97,6 +97,15 @@ def events():
         if o:
             add(o["since"], f"pivot|open|{o['since']}|{o['dir']}", f"NQ pivot: {'LONG' if o['dir'] > 0 else 'SHORT'} 2 MNQ opened",
                 f"Entry {o['entry']} ({o['since'][5:]} NY time), stop {o['stop']}" + (f", first target {o['tp']}." if o.get("tp") else ", runner trailing."), "hourglass")
+    ct = load("ctrend_paper.json")
+    if ct:
+        f = lambda v: f"${v:,.2f}" if v >= 1 else f"${v:.4g}"
+        for t in ct.get("trades", []):
+            add(t["out"] + "T24", f"ctrend|{t['coin']}|{t['in']}|out", f"Crypto trend: SELL {t['coin']}, {t['R']:+.1f}R, {usd(t['pl'], True)}",
+                f"Sold {t['coin']} at {f(t['pout'])} ({'stop' if t['why'] == 'stop' else '20-day low'}); bought {t['in']} at {f(t['pin'])}: {t['R']:+.1f}R, {usd(t['pl'], True)}.\nAccount {usd(ct['equity'])}.", "chart_with_upwards_trend" if t["pl"] > 0 else "chart_with_downwards_trend")
+            add(t["in"] + "T24", f"ctrend|{t['coin']}|{t['in']}|in", f"Crypto trend: BUY {t['coin']}", f"Bought {t['coin']} at {f(t['pin'])} on a 55-day high ({t['in']} close).", "rocket")
+        for o in ct.get("open", []):
+            add(o["in"] + "T24", f"ctrend|{o['coin']}|{o['in']}|in", f"Crypto trend: BUY {o['coin']}", f"Bought {usd(o['value'])} of {o['coin']} at {f(o['pin'])} on a 55-day high ({o['in']} close). Stop {f(o['stop'])}.\nAccount {usd(ct['equity'])}.", "rocket")
     return E + etf()
 
 

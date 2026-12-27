@@ -187,7 +187,7 @@ if os.path.exists("improved/site.json"):  # improved bots: test results + the tw
         if os.path.exists(f): D["imp"][k] = json.load(open(f))
 if os.path.exists("fast_stats.json"): D["fast"] = json.load(open("fast_stats.json"))  # fast (4-6 h) strategies: backtest
 if os.path.exists("fast_paper.json"): D["fastp"] = json.load(open("fast_paper.json"))  # and their simulated accounts
-for k in ("sip", "zdte", "pivot"):  # stocks-in-play opening-range bot, 0DTE options bot: backtest + simulated account
+for k in ("sip", "zdte", "pivot", "ctrend"):  # stocks-in-play opening-range bot, 0DTE options bot: backtest + simulated account
     if os.path.exists(f"{k}_stats.json"): D[k] = {**json.load(open(f"{k}_stats.json")), "paper": json.load(open(f"{k}_paper.json")) if os.path.exists(f"{k}_paper.json") else None}
 if all(k in D for k in ("sip", "zdte", "pivot")):  # "New bots compared": the three bots of Dec 2026 side by side
     try:

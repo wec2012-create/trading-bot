@@ -1,0 +1,34 @@
+"""Backtest numbers for the site -> ctrend_stats.json. python fattail/report.py <daily.parquet of closes (same as improve.py)>"""
+import json, os, sys
+import numpy as np, pandas as pd
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import crypto as C
+p = pd.read_parquet(sys.argv[1])[C.COINS]; IMP = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "improve.json"))); FIN = IMP["final"]; SPLIT = pd.Timestamp("2023-01-01")
+E, T, O = C.sim(p, **FIN); B, TB, _ = C.sim(p); I = {k: v for k, v in FIN.items()}
+h = (p / p.bfill().iloc[0]).reindex(E.index); hold = 1e5 * (1 + h.pct_change(fill_method=None).mean(axis=1).fillna(0)).cumprod()  # equal weight, daily rebalanced, coins join when listed
+btc = 1e5 * p.BTC.reindex(E.index) / p.BTC.reindex(E.index).iloc[0]
+S = {"bot": E, "base": B, "hold": hold, "btc": btc}
+
+
+def st(e):
+    r = e.pct_change().dropna(); y = (e.index[-1] - e.index[0]).days / 365.25
+    return {"cagr": round(float((e.iloc[-1] / e.iloc[0]) ** (1 / y) - 1), 4), "dd": round(float((e / e.cummax() - 1).min()), 4), "sh": round(float(r.mean() / r.std() * 365 ** .5), 2), "end": round(float(e.iloc[-1] / e.iloc[0] * 1e5))}
+
+
+win = lambda e: {"all": st(e), "train": st(e[e.index < SPLIT]), "test": st(e[e.index >= SPLIT - pd.Timedelta(days=1)]), "1y": st(e[e.index >= e.index[-1] - pd.DateOffset(years=1)])}
+yr = lambda e: (lambda g: g / g.shift(1).fillna(1e5) - 1)(e.groupby(e.index.year).last())
+bk = [(-99, -1, "Stopped out: lost about 1R (fees and gaps add a little)"), (-1, 0, "Small loss"), (0, 1, "Small win"), (1, 5, "1–5R"), (5, 10, "5–10R"), (10, 20, "10–20R"), (20, 999, "20R or more")]
+w = T.iloc[::-1]
+out = {"start": f"{E.index[0]:%Y-%m-%d}", "asof": f"{E.index[-1]:%Y-%m-%d}", "split": "2023-01-01", "final": FIN,
+       "dates": [f"{d:%Y-%m-%d}" for d in E.index[::3]] + [f"{E.index[-1]:%Y-%m-%d}"], "series": {k: [round(float(v), 1) for v in list(s.iloc[::3]) + [s.iloc[-1]]] for k, s in S.items()},
+       "rows": [[n, win(S[k])] for k, n in (("bot", "The bot (after improvements)"), ("base", "Original Turtle rules"), ("hold", "Holding all 8 coins"), ("btc", "Holding Bitcoin"))],
+       "years": [[int(y), *(round(float(yr(S[k])[y]), 4) for k in ("bot", "base", "hold", "btc"))] for y in sorted(set(E.index.year))],
+       "kpi": {"n": len(T), "win": round(float((T.R > 0).mean()), 3), "r10": int((T.R >= 10).sum()), "r20": int((T.R >= 20).sum()), "max": round(float(T.R.max()), 1), "min": round(float(T.R.min()), 1), "minrow": [f"{T.loc[T.R.idxmin(), 'out']:%Y-%m-%d}", T.loc[T.R.idxmin(), "coin"], round(float(T.pl.min()))], "avgR": round(float(T.R.mean()), 2), "days_w": round(float(T[T.R > 0].days.mean())), "days_l": round(float(T[T.R <= 0].days.mean())),
+               "top10": round(float(T.pl.nlargest(10).sum() / T.pl.sum()), 2), "peryear": round(len(T) / ((E.index[-1] - E.index[0]).days / 365.25), 1), "yr10": round(float((T.R >= 10).sum() / ((E.index[-1] - E.index[0]).days / 365.25)), 1)},
+       "buckets": [[lab, int(((T.R > a) & (T.R <= b)).sum()), round(float(T[(T.R > a) & (T.R <= b)].pl.sum()))] for a, b, lab in bk],
+       "coins": [[c, len(f), round(float((f.R > 0).mean()), 3), round(float(f.R.max()), 1), round(float(f.pl.sum()))] for c, f in T.groupby("coin")],
+       "big": [[f"{t.in_:%Y-%m-%d}", f"{t.out:%Y-%m-%d}", t.coin, round(t.pin, 6), round(t.pout, 6), int(t.days), round(t.R, 1), round(t.pl)] for t in T.rename(columns={"in": "in_"}).nlargest(15, "R").itertuples()],
+       "improve": IMP["rounds"], "base_score": IMP["base"],
+       "tcols": ["Bought", "Sold", "Coin", "Buy price", "Sell price", "Days held", "Exit", "R (profit ÷ risk)", "Profit"],
+       "trades": [[f"{t.in_:%Y-%m-%d}", f"{t.out:%Y-%m-%d}", t.coin, round(t.pin, 6), round(t.pout, 6), int(t.days), "stop" if t.why == "stop" else "20-day low", round(t.R, 2), round(t.pl, 2)] for t in T.rename(columns={"in": "in_"}).itertuples()]}
+json.dump(out, open("ctrend_stats.json", "w"), separators=(",", ":")); print(json.dumps({k: out[k] for k in ("rows", "years", "kpi", "buckets", "coins", "big")})[:6000])

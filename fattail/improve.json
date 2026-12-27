@@ -1,0 +1,378 @@
+{
+ "base": {
+  "train": {
+   "cagr": 0.3341,
+   "sh": 1.03,
+   "dd": -0.3472
+  },
+  "test": {
+   "cagr": 0.2043,
+   "sh": 0.79,
+   "dd": -0.3004
+  },
+  "all": {
+   "cagr": 0.2772,
+   "sh": 0.93,
+   "dd": -0.3481
+  },
+  "up": "6/10",
+  "n": 269,
+  "win": 0.316,
+  "r10": 22,
+  "r20": 13,
+  "maxR": 88.5
+ },
+ "rounds": [
+  {
+   "title": "Round 1: entries and exits",
+   "cands": [
+    {
+     "label": "Three breakout speeds (20/10, 55/20, 100/50 days), risk split",
+     "kw": {
+      "systems": [
+       [
+        20,
+        10
+       ],
+       [
+        55,
+        20
+       ],
+       [
+        100,
+        50
+       ]
+      ]
+     },
+     "train": {
+      "cagr": 0.3209,
+      "sh": 0.99,
+      "dd": -0.4124
+     },
+     "test": {
+      "cagr": 0.2467,
+      "sh": 0.91,
+      "dd": -0.3106
+     },
+     "all": {
+      "cagr": 0.2888,
+      "sh": 0.96,
+      "dd": -0.4129
+     },
+     "up": "6/10",
+     "n": 997,
+     "win": 0.321,
+     "r10": 73,
+     "r20": 32,
+     "maxR": 102.7
+    },
+    {
+     "label": "Trailing stop 3 N under the highest close",
+     "kw": {
+      "trail": 3.0
+     },
+     "train": {
+      "cagr": 0.1401,
+      "sh": 0.81,
+      "dd": -0.2655
+     },
+     "test": {
+      "cagr": 0.1241,
+      "sh": 0.73,
+      "dd": -0.1853
+     },
+     "all": {
+      "cagr": 0.1333,
+      "sh": 0.78,
+      "dd": -0.3041
+     },
+     "up": "6/10",
+     "n": 418,
+     "win": 0.352,
+     "r10": 19,
+     "r20": 1,
+     "maxR": 22.1
+    },
+    {
+     "label": "Slower: 100-day breakout, 50-day exit",
+     "kw": {
+      "systems": [
+       [
+        100,
+        50
+       ]
+      ]
+     },
+     "train": {
+      "cagr": 0.2247,
+      "sh": 0.71,
+      "dd": -0.5328
+     },
+     "test": {
+      "cagr": 0.1283,
+      "sh": 0.54,
+      "dd": -0.4011
+     },
+     "all": {
+      "cagr": 0.1827,
+      "sh": 0.64,
+      "dd": -0.625
+     },
+     "up": "6/10",
+     "n": 160,
+     "win": 0.225,
+     "r10": 18,
+     "r20": 9,
+     "maxR": 102.7
+    }
+   ],
+   "kept": null,
+   "after": {
+    "train": {
+     "cagr": 0.3341,
+     "sh": 1.03,
+     "dd": -0.3472
+    },
+    "test": {
+     "cagr": 0.2043,
+     "sh": 0.79,
+     "dd": -0.3004
+    },
+    "all": {
+     "cagr": 0.2772,
+     "sh": 0.93,
+     "dd": -0.3481
+    },
+    "up": "6/10",
+    "n": 269,
+    "win": 0.316,
+    "r10": 22,
+    "r20": 13,
+    "maxR": 88.5
+   }
+  },
+  {
+   "title": "Round 2: position size",
+   "cands": [
+    {
+     "label": "Add to winners: up to 3 more units, every 0.5 N (Turtle pyramiding)",
+     "kw": {
+      "pyramid": 3
+     },
+     "train": {
+      "cagr": 0.4465,
+      "sh": 1.05,
+      "dd": -0.4451
+     },
+     "test": {
+      "cagr": 0.1781,
+      "sh": 0.74,
+      "dd": -0.2973
+     },
+     "all": {
+      "cagr": 0.3254,
+      "sh": 0.93,
+      "dd": -0.4877
+     },
+     "up": "7/10",
+     "n": 249,
+     "win": 0.221,
+     "r10": 11,
+     "r20": 5,
+     "maxR": 88.5
+    },
+    {
+     "label": "Size by volatility: risk x 80% / the coin's 30-day volatility (at most 2x)",
+     "kw": {
+      "volsize": 0.8
+     },
+     "train": {
+      "cagr": 0.4366,
+      "sh": 1.23,
+      "dd": -0.3636
+     },
+     "test": {
+      "cagr": 0.2494,
+      "sh": 0.83,
+      "dd": -0.2866
+     },
+     "all": {
+      "cagr": 0.3536,
+      "sh": 1.06,
+      "dd": -0.4007
+     },
+     "up": "7/10",
+     "n": 243,
+     "win": 0.305,
+     "r10": 21,
+     "r20": 12,
+     "maxR": 88.5
+    },
+    {
+     "label": "Risk 1% per trade instead of 0.5%",
+     "kw": {
+      "risk": 0.01
+     },
+     "train": {
+      "cagr": 0.5655,
+      "sh": 1.24,
+      "dd": -0.49
+     },
+     "test": {
+      "cagr": 0.1844,
+      "sh": 0.67,
+      "dd": -0.3243
+     },
+     "all": {
+      "cagr": 0.3901,
+      "sh": 1.03,
+      "dd": -0.5456
+     },
+     "up": "6/10",
+     "n": 212,
+     "win": 0.321,
+     "r10": 20,
+     "r20": 12,
+     "maxR": 88.5
+    }
+   ],
+   "kept": "Risk 1% per trade instead of 0.5%",
+   "after": {
+    "train": {
+     "cagr": 0.5655,
+     "sh": 1.24,
+     "dd": -0.49
+    },
+    "test": {
+     "cagr": 0.1844,
+     "sh": 0.67,
+     "dd": -0.3243
+    },
+    "all": {
+     "cagr": 0.3901,
+     "sh": 1.03,
+     "dd": -0.5456
+    },
+    "up": "6/10",
+    "n": 212,
+    "win": 0.321,
+    "r10": 20,
+    "r20": 12,
+    "maxR": 88.5
+   }
+  },
+  {
+   "title": "Round 3: filters",
+   "cands": [
+    {
+     "label": "Only buy while Bitcoin is above its 200-day average",
+     "kw": {
+      "btc": 200
+     },
+     "train": {
+      "cagr": 0.4446,
+      "sh": 1.14,
+      "dd": -0.2994
+     },
+     "test": {
+      "cagr": 0.1564,
+      "sh": 0.61,
+      "dd": -0.3363
+     },
+     "all": {
+      "cagr": 0.314,
+      "sh": 0.93,
+      "dd": -0.4498
+     },
+     "up": "5/10",
+     "n": 174,
+     "win": 0.316,
+     "r10": 16,
+     "r20": 10,
+     "maxR": 88.5
+    },
+    {
+     "label": "Only buy while Bitcoin is above its 100-day average",
+     "kw": {
+      "btc": 100
+     },
+     "train": {
+      "cagr": 0.5213,
+      "sh": 1.22,
+      "dd": -0.3965
+     },
+     "test": {
+      "cagr": 0.2049,
+      "sh": 0.73,
+      "dd": -0.3055
+     },
+     "all": {
+      "cagr": 0.3774,
+      "sh": 1.03,
+      "dd": -0.4568
+     },
+     "up": "6/10",
+     "n": 190,
+     "win": 0.332,
+     "r10": 17,
+     "r20": 10,
+     "maxR": 88.5
+    },
+    {
+     "label": "Wider first stop: 3 N instead of 2 N",
+     "kw": {
+      "stopn": 3.0
+     },
+     "train": {
+      "cagr": 0.4745,
+      "sh": 1.16,
+      "dd": -0.4316
+     },
+     "test": {
+      "cagr": 0.156,
+      "sh": 0.61,
+      "dd": -0.4003
+     },
+     "all": {
+      "cagr": 0.3293,
+      "sh": 0.95,
+      "dd": -0.4678
+     },
+     "up": "6/10",
+     "n": 221,
+     "win": 0.371,
+     "r10": 15,
+     "r20": 8,
+     "maxR": 59.0
+    }
+   ],
+   "kept": null,
+   "after": {
+    "train": {
+     "cagr": 0.5655,
+     "sh": 1.24,
+     "dd": -0.49
+    },
+    "test": {
+     "cagr": 0.1844,
+     "sh": 0.67,
+     "dd": -0.3243
+    },
+    "all": {
+     "cagr": 0.3901,
+     "sh": 1.03,
+     "dd": -0.5456
+    },
+    "up": "6/10",
+    "n": 212,
+    "win": 0.321,
+    "r10": 20,
+    "r20": 12,
+    "maxR": 88.5
+   }
+  }
+ ],
+ "final": {
+  "risk": 0.01
+ }
+}
