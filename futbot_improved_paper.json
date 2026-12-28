@@ -231,8 +231,8 @@
    "market": "Australian dollar",
    "cls": "fx",
    "qty": -20,
-   "notional": -130250,
-   "weight": -0.1355,
+   "notional": -130340,
+   "weight": -0.1356,
    "target": -0.1195
   },
   {
@@ -240,7 +240,7 @@
    "market": "British pound",
    "cls": "fx",
    "qty": -16,
-   "notional": -128070,
+   "notional": -128050,
    "weight": -0.1332,
    "target": -0.1491
   },
@@ -249,8 +249,8 @@
    "market": "Canadian dollar",
    "cls": "fx",
    "qty": -19,
-   "notional": -132905,
-   "weight": -0.1383,
+   "notional": -132601,
+   "weight": -0.1379,
    "target": -0.1493
   },
   {
@@ -258,8 +258,8 @@
    "market": "Euro FX",
    "cls": "fx",
    "qty": -12,
-   "notional": -161160,
-   "weight": -0.1676,
+   "notional": -160785,
+   "weight": -0.1673,
    "target": -0.1615
   },
   {
@@ -267,8 +267,8 @@
    "market": "Japanese yen",
    "cls": "fx",
    "qty": -1,
-   "notional": -77750,
-   "weight": -0.0809,
+   "notional": -77375,
+   "weight": -0.0805,
    "target": -0.0948
   },
   {
@@ -276,8 +276,8 @@
    "market": "Mexican peso",
    "cls": "fx",
    "qty": -3,
-   "notional": -75255,
-   "weight": -0.0783,
+   "notional": -75495,
+   "weight": -0.0785,
    "target": -0.0948
   },
   {
@@ -285,7 +285,7 @@
    "market": "New Zealand dollar",
    "cls": "fx",
    "qty": -2,
-   "notional": -108200,
+   "notional": -108220,
    "weight": -0.1126,
    "target": -0.1177
   },
@@ -294,8 +294,8 @@
    "market": "Swiss franc",
    "cls": "fx",
    "qty": -1,
-   "notional": -146413,
-   "weight": -0.1523,
+   "notional": -146456,
+   "weight": -0.1524,
    "target": -0.1081
   },
   {
@@ -303,7 +303,7 @@
    "market": "Crude oil",
    "cls": "energy",
    "qty": -2,
-   "notional": -16126,
+   "notional": -16186,
    "weight": -0.0168,
    "target": -0.0142
   },
@@ -312,7 +312,7 @@
    "market": "S&P 500",
    "cls": "equity",
    "qty": 1,
-   "notional": 37451,
+   "notional": 37471,
    "weight": 0.039,
    "target": 0.0346
   },
@@ -321,8 +321,8 @@
    "market": "Gold",
    "cls": "metals",
    "qty": 5,
-   "notional": 182575,
-   "weight": 0.1899,
+   "notional": 182335,
+   "weight": 0.1897,
    "target": 0.1716
   },
   {
@@ -330,8 +330,8 @@
    "market": "Copper",
    "cls": "metals",
    "qty": -2,
-   "notional": -27562,
-   "weight": -0.0287,
+   "notional": -27275,
+   "weight": -0.0284,
    "target": -0.0308
   },
   {
@@ -339,8 +339,8 @@
    "market": "Natural gas",
    "cls": "energy",
    "qty": 2,
-   "notional": 15630,
-   "weight": 0.0163,
+   "notional": 17220,
+   "weight": 0.0179,
    "target": 0.0145
   },
   {
@@ -348,7 +348,7 @@
    "market": "Platinum",
    "cls": "metals",
    "qty": -1,
-   "notional": -68880,
+   "notional": -68945,
    "weight": -0.0717,
    "target": -0.0303
   },
@@ -357,7 +357,7 @@
    "market": "Russell 2000",
    "cls": "equity",
    "qty": 1,
-   "notional": 13592,
+   "notional": 13598,
    "weight": 0.0141,
    "target": 0.0283
   },
@@ -366,8 +366,8 @@
    "market": "Silver",
    "cls": "metals",
    "qty": -1,
-   "notional": -42810,
-   "weight": -0.0445,
+   "notional": -42424,
+   "weight": -0.0441,
    "target": -0.0242
   },
   {
@@ -375,7 +375,7 @@
    "market": "Dow",
    "cls": "equity",
    "qty": 1,
-   "notional": 25428,
+   "notional": 25440,
    "weight": 0.0265,
    "target": 0.0338
   },
@@ -384,7 +384,7 @@
    "market": "30Y T-Bond",
    "cls": "rates",
    "qty": 1,
-   "notional": 105781,
+   "notional": 105719,
    "weight": 0.11,
    "target": 0.1197
   },
@@ -393,8 +393,8 @@
    "market": "5Y T-Note",
    "cls": "rates",
    "qty": 2,
-   "notional": 208547,
-   "weight": 0.2169,
+   "notional": 208859,
+   "weight": 0.2173,
    "target": 0.2209
   },
   {
@@ -402,8 +402,8 @@
    "market": "10Y T-Note",
    "cls": "rates",
    "qty": 2,
-   "notional": 211844,
-   "weight": 0.2204,
+   "notional": 211781,
+   "weight": 0.2203,
    "target": 0.1842
   },
   {
@@ -416,7 +416,7 @@
    "target": -0.0328
   }
  ],
- "updated": "2026-12-27T20:37:36+00:00",
+ "updated": "2026-12-28T01:04:47+00:00",
  "targets": {
   "ES": 0.0346,
   "NQ": 0.0249,
