@@ -202,6 +202,28 @@ if "ctrend" in D and "weekly" in D["ctrend"] and "v5" in E:  # crypto trend mixe
             return {"k": k, "cagr": round(float(eq.iloc[-1] ** (1 / y) - 1), 4), "sh": round(float(rr.mean() / rr.std() * 52 ** .5), 2), "dd": round(float((eq / eq.cummax() - 1).min()), 4), "worst": round(float(yr.min()), 4), "end": round(float(eq.iloc[-1] * 1e5))}
         D["ctrend"]["mix"] = {"from": f"{_r.index[0]:%Y-%m-%d}", "to": f"{_r.index[-1]:%Y-%m-%d}", "corr": round(float(_r.corr().iloc[0, 1]), 2), "rows": [_mix(k) for k in (0, .1, .2, .3, .5, 1)]}
     except Exception as ex: print("crypto trend mix skipped:", ex)
+MIX_START, MIX_W, MIX_COST = "2026-12-27", {"etf": 0.7, "ctrend": 0.3}, 0.0005
+try:  # Mixed paper account: $100k simulated, 70% in the ETF bot's Alpaca paper account, 30% in the crypto trend paper account,
+    # each sleeve following its account's daily returns, set back to 70/30 at the first update of every month (0.05% cost on what moves)
+    src = {"etf": (D.get("paper") or {}).get("hist"), "ctrend": ((D.get("ctrend") or {}).get("paper") or {}).get("hist")}
+    S0 = pd.Timestamp(MIX_START); eqs = {}
+    for k, h in src.items():
+        if h and h["dates"]: x = pd.Series(h["equity"], index=pd.to_datetime(h["dates"])); eqs[k] = x[~x.index.duplicated(keep="last")].sort_index()
+    idx = sorted({d for x in eqs.values() for d in x.index if d >= S0}); V = {k: 1e5 * w for k, w in MIX_W.items()}
+    out_d, out_e, last_m = [f"{S0:%Y-%m-%d}"], [1e5], S0.month
+    for d in idx:
+        for k, x in eqs.items():
+            prev = x[x.index < d]
+            if len(prev) and d in x.index and prev.iloc[-1] > 0 and prev.index[-1] >= S0 - pd.Timedelta(days=7): V[k] *= x[d] / prev.iloc[-1]
+        tot = sum(V.values())
+        if d.month != last_m and d.date() < pd.Timestamp.now().date():
+            tot -= sum(abs(V[k] - tot * w) for k, w in MIX_W.items()) / 2 * MIX_COST; V = {k: tot * w for k, w in MIX_W.items()}; last_m = d.month
+        if f"{d:%Y-%m-%d}" == out_d[-1]: out_e[-1] = round(tot, 2)
+        else: out_d.append(f"{d:%Y-%m-%d}"); out_e.append(round(tot, 2))
+    D["mixp"] = {"start": MIX_START, "dates": out_d, "equity": out_e, "have": list(eqs), "sleeves": {k: round(v, 2) for k, v in V.items()},
+                 "updated": max([x for x in [(D.get("paper") or {}).get("updated"), ((D.get("ctrend") or {}).get("paper") or {}).get("updated")] if x] or [None])}
+except Exception as ex:
+    print("mixed paper account skipped:", ex)
 if all(k in D for k in ("sip", "zdte", "pivot")):  # "New bots compared": the three bots of Dec 2026 side by side
     try:
         def _ser(k, s): x = D[k]; return pd.Series(x["series"][s], pd.to_datetime(x["dates"]))
