@@ -411,12 +411,12 @@
    "market": "Wheat",
    "cls": "ags",
    "qty": -4,
-   "notional": -21990,
+   "notional": -22010,
    "weight": -0.0229,
    "target": -0.0328
   }
  ],
- "updated": "2026-12-28T01:04:47+00:00",
+ "updated": "2026-12-28T04:14:51+00:00",
  "targets": {
   "ES": 0.0346,
   "NQ": 0.0249,

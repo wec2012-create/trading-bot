@@ -468,7 +468,7 @@
    "market": "KC wheat",
    "cls": "ags",
    "qty": -1,
-   "notional": -29575,
+   "notional": -29550,
    "weight": -0.0307,
    "target": -0.0155
   },
@@ -522,8 +522,8 @@
    "market": "Corn",
    "cls": "ags",
    "qty": -2,
-   "notional": -8920,
-   "weight": -0.0093,
+   "notional": -8915,
+   "weight": -0.0092,
    "target": -0.0073
   },
   {
@@ -549,8 +549,8 @@
    "market": "Soybeans",
    "cls": "ags",
    "qty": 1,
-   "notional": 12760,
-   "weight": 0.0132,
+   "notional": 12790,
+   "weight": 0.0133,
    "target": 0.0136
   },
   {
@@ -567,12 +567,12 @@
    "market": "Wheat",
    "cls": "ags",
    "qty": -6,
-   "notional": -32985,
+   "notional": -33015,
    "weight": -0.0342,
    "target": -0.0335
   }
  ],
- "updated": "2026-12-28T01:03:30+00:00",
+ "updated": "2026-12-28T04:13:12+00:00",
  "targets": {
   "ES": 0.0297,
   "NQ": 0.0217,
