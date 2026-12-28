@@ -199,6 +199,7 @@ if "ctrend" in D and "weekly" in D["ctrend"] and "v5" in E:  # crypto trend mixe
             for _, g in _r.groupby(_r.index.to_period("M")):
                 a_ = (1 + g).cumprod(); v_ = (1 - k) * a_.etf + k * a_.ct; out.append(v_ / np.r_[1, v_.values[:-1]] - 1)
             rr = pd.concat(out); eq = (1 + rr).cumprod(); y = (eq.index[-1] - eq.index[0]).days / 365.25; yr = eq.groupby(eq.index.year).last(); yr = yr / yr.shift(1).fillna(1) - 1
+            if k == .3: D["ctrend"]["mixser"] = {"dates": [f"{d:%Y-%m-%d}" for d in eq.index], "v": [round(float(x) * 1e5, 1) for x in eq]}
             return {"k": k, "cagr": round(float(eq.iloc[-1] ** (1 / y) - 1), 4), "sh": round(float(rr.mean() / rr.std() * 52 ** .5), 2), "dd": round(float((eq / eq.cummax() - 1).min()), 4), "worst": round(float(yr.min()), 4), "end": round(float(eq.iloc[-1] * 1e5))}
         D["ctrend"]["mix"] = {"from": f"{_r.index[0]:%Y-%m-%d}", "to": f"{_r.index[-1]:%Y-%m-%d}", "corr": round(float(_r.corr().iloc[0, 1]), 2), "rows": [_mix(k) for k in (0, .1, .2, .3, .5, 1)]}
     except Exception as ex: print("crypto trend mix skipped:", ex)
@@ -233,7 +234,8 @@ if all(k in D for k in ("sip", "zdte", "pivot")):  # "New bots compared": the th
             return v.where(v.index < hit.index[0], 0.0) if len(hit) else v, (f"{hit.index[0]:%Y-%m-%d}" if len(hit) else None)
         a0 = max(pd.Timestamp(D[k]["start"]) for k in ("sip", "zdte", "pivot")); a1 = min(pd.Timestamp(D[k]["asof"]) for k in ("sip", "zdte")); grid = pd.date_range(a0, a1, freq="W-FRI").union([a0, a1])
         def _on(s): s = s.sort_index(); return s.reindex(s.index.union(grid)).ffill().reindex(grid)
-        com = {"sip": _on(_ser("sip", "net")), "zdte": _on(_ser("zdte", "both")), "spy": _on(_ser("zdte", "spy")), **({"ctrend": _on(_ser("ctrend", "bot"))} if "ctrend" in D else {})}
+        com = {"sip": _on(_ser("sip", "net")), "zdte": _on(_ser("zdte", "both")), "spy": _on(_ser("zdte", "spy")), **({"ctrend": _on(_ser("ctrend", "bot"))} if "ctrend" in D else {}),
+               **({"mix": _on(pd.Series(D["ctrend"]["mixser"]["v"], pd.to_datetime(D["ctrend"]["mixser"]["dates"])))} if "mixser" in D.get("ctrend", {}) else {})}
         com = {k: v / v.iloc[0] * 1e5 for k, v in com.items()}; com["pivot"], pe = _acct(pc, a0); com["pivot"] = _on(com["pivot"])
         def _cs(v):
             y = (v.index[-1] - v.index[0]).days / 365.25; z = float(v.iloc[-1])
@@ -246,7 +248,7 @@ if all(k in D for k in ("sip", "zdte", "pivot")):  # "New bots compared": the th
                        "full": [{"k": "sip", "from": D["sip"]["start"], "to": D["sip"]["asof"], "trades": kp("sip", 0), "win": kp("sip", 1), "real": row(D["sip"]["rows"][0][1]["all"]), "free": row(D["sip"]["rows"][2][1]["all"]), "freelab": "perfect fills (no slippage)"},
                                 {"k": "zdte", "from": D["zdte"]["start"], "to": D["zdte"]["asof"], "trades": kp("zdte", 0), "win": kp("zdte", 1), "real": row(D["zdte"]["rows"][0][1]["all"]), "free": row(D["zdte"]["rows"][4][1]["all"]), "freelab": "no costs"},
                                 {"k": "pivot", "from": Pv["start"], "to": Pv["asof"], "trades": f"{Pv['kpi']['n']:,}", "win": f"{Pv['kpi']['win'] * 100:.0f}%", "real": {**_cs(fa), "empty": fe}, "free": {**_cs(ff), "empty": _acct(pf, pf.index[0])[1]}, "freelab": "no costs",
-                                 "usd": [Pv["rows"][0][7], Pv["rows"][4][7]]}] + ([{"k": "ctrend", "from": D["ctrend"]["start"], "to": D["ctrend"]["asof"], "trades": f"{D['ctrend']['kpi']['n']:,}", "win": f"{D['ctrend']['kpi']['win'] * 100:.0f}%", "real": row(D["ctrend"]["rows"][0][1]["all"]), "free": row(D["ctrend"]["free"]), "freelab": "no fees"}] if "ctrend" in D and "free" in D["ctrend"] else [])}
+                                 "usd": [Pv["rows"][0][7], Pv["rows"][4][7]]}] + ([{"k": "ctrend", "from": D["ctrend"]["start"], "to": D["ctrend"]["asof"], "trades": f"{D['ctrend']['kpi']['n']:,}", "win": f"{D['ctrend']['kpi']['win'] * 100:.0f}%", "real": row(D["ctrend"]["rows"][0][1]["all"]), "free": row(D["ctrend"]["free"]), "freelab": "no fees"}] if "ctrend" in D and "free" in D["ctrend"] else []) + ([{"k": "mix", "from": D["ctrend"]["mix"]["from"], "to": D["ctrend"]["mix"]["to"], "trades": "—", "win": "—", "real": row(next(r for r in D["ctrend"]["mix"]["rows"] if r["k"] == .3)), "free": None}] if "mix" in D.get("ctrend", {}) else [])}
     except Exception as ex: print("new-bots comparison skipped:", ex)
 if os.path.exists("prop_paper.json"): D["propp"] = json.load(open("prop_paper.json"))  # simulated prop-challenge accounts
 LIB_ADDED = {"gem": "2026-12-14", "rsi2": "2026-12-14", "hfea": "2026-12-14"}  # others: added 2026-12-15 (forward record starts there)
