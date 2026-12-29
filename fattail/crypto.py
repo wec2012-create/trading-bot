@@ -17,13 +17,24 @@ NOT = {"USDC", "BUSD", "TUSD", "USDP", "PAX", "DAI", "FDUSD", "USD1", "RLUSD", "
        "SUSD", "USDSB", "UST", "USTC", "WBTC", "WBETH", "BETH", "PAXG", "XAUT", "BTCST", "BKRW", "BIDR", "IDRT", "BVND", "TRY", "BRL", "NGN", "RUB", "UAH", "ZAR"}
 LEVERED = re.compile(r"(UP|DOWN|BULL|BEAR)$"); NOT_LEVERED = {"JUP", "SYRUP", "CETUS"}
 LUNA_END = pd.Timestamp("2022-05-13")
-BASE = dict(systems=((55, 20),), risk=0.005, stopn=2.0, nlen=20, trail=None, pyramid=0, step=0.5, btc=None, cost=0.0025, cap=1.0, volsize=None, wcap=None, istop=None, top=None, cash=None, rs=None)
+BASE = dict(systems=((55, 20),), risk=0.005, stopn=2.0, nlen=20, trail=None, pyramid=0, step=0.5, btc=None, cost=0.0025, cap=1.0, volsize=None, wcap=None, istop=None, top=None, cash=None, rs=None, borrow=None, liq=None, switch=None)
+
+
+# Moonshot ($150 paper account, Dec 2026): the same bot with leverage, aimed at turning $150 into $1,000 fast. Phase 1: risk 15% of the
+# account per trade, positions up to 10x the account, borrowing at 10% a year, liquidated if at the day's lows the account falls to 1%
+# of the positions. Once it reaches 6.67x its start ($1,000), phase 2: 1.5% risk and at most 2x, about half the growth-optimal leverage
+# in the backtest (fattail/moon.py has the numbers). Most months it loses; it is a lottery ticket, not an investment.
+MOON = dict(risk=0.15, cap=10, borrow=0.10, liq=0.01, switch=(6.67, {"risk": 0.015, "cap": 2}))
 
 
 def sim(p, start=None, lo=None, op=None, qv=None, rate=None, **kw):
     """p: daily closes (columns = coins); lo/op: daily lows/opens, only needed with istop (stop orders that fill during the day).
     qv: daily dollar volume, only needed with top (new entries only in the top-N coins by 30-day average volume, known the day before).
     rate: annual T-bill yield in % by day (only needed with cash): idle cash earns it minus the cash setting (fund fees, a cash buffer).
+    borrow / liq (leverage, when cap > 1): the borrowed part (positions above the account's value) costs `borrow` a year, and the
+    account is liquidated (all lost) if at the day's lows its value falls to `liq` x the positions (the exchange's maintenance margin).
+    switch: (multiple, settings): once the account reaches `multiple` x its start, change to `settings` (e.g. lower risk and leverage)
+    and cut every open position so the total is within the new cap.
     Returns (equity Series, closed trades DataFrame, open positions list)."""
     P = {**BASE, **kw}; cols = list(p.columns); X = p.to_numpy(float); days = p.index; n, m = X.shape
     d = p.diff(); live = d.ne(0) & d.notna(); N = d.abs().where(live).rolling(P["nlen"], min_periods=P["nlen"] // 2).mean().to_numpy()
@@ -32,7 +43,9 @@ def sim(p, start=None, lo=None, op=None, qv=None, rate=None, **kw):
     ok = np.ones(n, bool)
     if P["btc"]:
         b = p["BTC"]; ok = (b > b.rolling(P["btc"]).mean()).to_numpy()
-    if P["istop"]: L = lo.reindex(columns=cols).to_numpy(float); O = op.reindex(columns=cols).to_numpy(float)
+    if P["istop"] or P["liq"] is not None: L = lo.reindex(index=days, columns=cols).to_numpy(float)
+    if P["istop"]: O = op.reindex(index=days, columns=cols).to_numpy(float)
+    dead = False
     elig = np.ones((n, m), bool)
     if P["top"]:
         a = qv.reindex(index=days, columns=cols).rolling(30, min_periods=30).mean().shift(1)
@@ -46,6 +59,17 @@ def sim(p, start=None, lo=None, op=None, qv=None, rate=None, **kw):
     s0 = 0 if start is None else int(np.searchsorted(days, pd.Timestamp(start)))
     for t in range(1, n):
         eq += idle * ry[t - 1] * (days[t] - days[t - 1]).days / 365  # interest on yesterday's idle cash, at yesterday's known yield
+        if dead and t >= s0: curve.append(0.0); continue
+        if P["borrow"] and pos:
+            g = sum(q["units"] * X[t - 1, kk[0]] for kk, q in pos.items() if np.isfinite(X[t - 1, kk[0]]))
+            if g > eq: eq -= (g - eq) * P["borrow"] * (days[t] - days[t - 1]).days / 365
+        if P["liq"] is not None and pos:  # liquidation check at the day's lows
+            lw = [(q["units"], L[t, kk[0]] if np.isfinite(L[t, kk[0]]) else X[t - 1, kk[0]], X[t - 1, kk[0]]) for kk, q in pos.items() if np.isfinite(X[t - 1, kk[0]])]
+            if eq + sum(u * (l - c) for u, l, c in lw) <= P["liq"] * sum(u * l for u, l, c in lw):
+                for kk, q in pos.items(): out.append({"coin": cols[kk[0]], "sys": kk[1], "in": days[q["t"]], "out": days[t], "pin": q["p0"], "pout": np.nan, "units": q["units"], "adds": q["adds"], "pl": -q["eq"] * 1e5 / max(len(pos), 1), "R": np.nan, "days": t - q["t"], "why": "liquidated", "eq_in": q["eq"] * 1e5})
+                eq, pos, dead = 0.0, {}, True
+                if t < s0: eq, out, dead = 1.0, [], False
+                curve.append(eq); continue
         for k, q in pos.items():  # mark to market
             j = k[0]
             if np.isfinite(X[t, j]) and np.isfinite(X[t - 1, j]): eq += q["units"] * (X[t, j] - X[t - 1, j])
@@ -90,11 +114,17 @@ def sim(p, start=None, lo=None, op=None, qv=None, rate=None, **kw):
             else:
                 q = pos[k]; q["avg"] = (q["avg"] * q["units"] + px * units) / (q["units"] + units); q["units"] += units; q["cost"] += c; q["risk"] += units * P["stopn"] * nn
                 q["last"] = px; q["adds"] += 1; q["stop"] = max(q["stop"], px - P["stopn"] * nn)
-        if t < s0: eq, pos, out = 1.0, {}, []
+        if t < s0: eq, pos, out, dead = 1.0, {}, [], False
+        if P["switch"] and t >= s0 and not P.get("_sw") and eq >= P["switch"][0]:
+            P.update(P["switch"][1]); P["_sw"] = days[t]; g = sum(q["units"] * X[t, kk[0]] for kk, q in pos.items() if np.isfinite(X[t, kk[0]]))
+            f = min(1.0, P["cap"] * eq / g) if g > 0 else 1.0
+            for kk, q in pos.items():
+                if f < 1 and np.isfinite(X[t, kk[0]]): c = q["units"] * (1 - f) * X[t, kk[0]] * P["cost"]; eq -= c; q["cost"] = q["cost"] * f + c; q["units"] *= f; q["risk"] *= f
         idle = max(0.0, eq - sum(q["units"] * X[t, kk[0]] for kk, q in pos.items() if np.isfinite(X[t, kk[0]])))
         curve.append(eq)
     opn = [{"coin": cols[k[0]], "sys": k[1], "in": days[q["t"]], "pin": q["p0"], "avg": q["avg"], "units": q["units"] * 1e5, "stop": q["stop"], "adds": q["adds"], "value": q["units"] * X[-1, k[0]] * 1e5, "R": (q["units"] * (X[-1, k[0]] - q["avg"]) - q["cost"]) / q["risk"]} for k, q in pos.items()]
-    return pd.Series(curve, days[1:]) * 1e5, pd.DataFrame(out), opn
+    E = pd.Series(curve, days[1:]) * 1e5; E.attrs["switched"] = P.get("_sw")
+    return E, pd.DataFrame(out), opn
 
 
 
@@ -146,7 +176,7 @@ def symbols():
     return sorted({s["baseAsset"] for s in ex if s["quoteAsset"] == "USDT"})
 
 
-def load(since, extra=()):
+def load(since, extra=(), lows=False):
     """Closes and dollar volumes of every Binance USDT coin from `since` (coins with no candles then are left out).
     Raises if any download keeps failing, so a run never replays with a coin missing."""
     from concurrent.futures import ThreadPoolExecutor
@@ -154,7 +184,8 @@ def load(since, extra=()):
     d = {c: f for c, f in got if len(f)}
     if not d: return pd.DataFrame(), pd.DataFrame()
     a = pd.concat(d, axis=1).sort_index()
-    return clean(a.xs("c", axis=1, level=1), a.xs("qv", axis=1, level=1))
+    p, v = clean(a.xs("c", axis=1, level=1), a.xs("qv", axis=1, level=1))
+    return (p, v, split_luna(a.xs("l", axis=1, level=1))[p.columns]) if lows else (p, v)
 
 
 def tbill(since):

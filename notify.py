@@ -106,6 +106,12 @@ def events():
             add(t["in"] + "T24", f"ctrend|{t['coin']}|{t['in']}|in", f"Crypto trend: BUY {t['coin']}", f"Bought {t['coin']} at {f(t['pin'])} on a 55-day high ({t['in']} close).", "rocket")
         for o in ct.get("open", []):
             add(o["in"] + "T24", f"ctrend|{o['coin']}|{o['in']}|in", f"Crypto trend: BUY {o['coin']}", f"Bought {usd(o['value'])} of {o['coin']} at {f(o['pin'])} on a 55-day high ({o['in']} close). Stop {f(o['stop'])}.\nAccount {usd(ct['equity'])}.", "rocket")
+    mo = load("moon_paper.json")
+    if mo and mo.get("hist", {}).get("dates"):  # moonshot: only the big moments
+        if mo.get("switched"):
+            add(mo["switched"] + "T24", f"moon|hit|{mo['start']}", "Moonshot hit $1,000!", f"The $150 moonshot account reached $1,000 on {mo['switched']} and has switched to the safer scaling settings (1.5% risk, at most 2x).\nAccount {usd(mo['equity'])}.", "tada")
+        if mo.get("phase") == "liquidated":
+            add(mo["hist"]["dates"][-1] + "T24", f"moon|dead|{mo['start']}", "Moonshot liquidated", f"The $150 moonshot account was wiped out on {mo['hist']['dates'][-1]} (leverage 10x). In the backtest this happened in about 1 month in 5.", "skull")
     return E + etf()
 
 

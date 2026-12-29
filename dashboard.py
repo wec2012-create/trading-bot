@@ -203,6 +203,8 @@ if "ctrend" in D and "weekly" in D["ctrend"] and "v5" in E:  # crypto trend mixe
             return {"k": k, "cagr": round(float(eq.iloc[-1] ** (1 / y) - 1), 4), "sh": round(float(rr.mean() / rr.std() * 52 ** .5), 2), "dd": round(float((eq / eq.cummax() - 1).min()), 4), "worst": round(float(yr.min()), 4), "end": round(float(eq.iloc[-1] * 1e5))}
         D["ctrend"]["mix"] = {"from": f"{_r.index[0]:%Y-%m-%d}", "to": f"{_r.index[-1]:%Y-%m-%d}", "corr": round(float(_r.corr().iloc[0, 1]), 2), "rows": [_mix(k) for k in (0, .1, .2, .3, .5, 1)]}
     except Exception as ex: print("crypto trend mix skipped:", ex)
+if os.path.exists("moon_stats.json"):  # $150 moonshot: crypto trend with leverage (fattail/moon.py) + its simulated account
+    D["moon"] = {**json.load(open("moon_stats.json")), "paper": json.load(open("moon_paper.json")) if os.path.exists("moon_paper.json") else None}
 MIX_START, MIX_W, MIX_COST = "2026-12-27", {"etf": 0.7, "ctrend": 0.3}, 0.0005
 try:  # Mixed paper account: $100k simulated, 70% in the ETF bot's Alpaca paper account, 30% in the crypto trend paper account,
     # each sleeve following its account's daily returns, set back to 70/30 at the first update of every month (0.05% cost on what moves)
