@@ -58,7 +58,7 @@
   "price": {
    "EFA": 100.21
   },
-  "updated": "2026-12-29T12:55:41+00:00",
+  "updated": "2026-12-29T16:50:21+00:00",
   "n": 1,
   "plan": "Checks its pick again at month-end and switches only if it changed."
  },
@@ -131,7 +131,7 @@
    "UPRO": 126.08,
    "TMF": 27.92
   },
-  "updated": "2026-12-29T12:55:41+00:00",
+  "updated": "2026-12-29T16:50:21+00:00",
   "n": 2,
   "plan": "Rebalances to 55/45 at the first close of next quarter."
  },
@@ -196,7 +196,7 @@
    "SSO": 63.55
   },
   "plan": "SPY $738.58 vs. its 200-day average $733.25. Holds SSO until SPY closes below it.",
-  "updated": "2026-12-29T12:55:41+00:00"
+  "updated": "2026-12-29T16:50:21+00:00"
  },
  "permanent": {
   "start": "2026-12-14",
@@ -279,7 +279,7 @@
    "GLD": 329.02
   },
   "plan": "Rebalances to 25% SPY / 25% TLT / 25% GLD / 25% T-bills at the first close of next year.",
-  "updated": "2026-12-29T12:55:41+00:00"
+  "updated": "2026-12-29T16:50:21+00:00"
  },
  "allweather": {
   "start": "2026-12-14",
@@ -382,7 +382,7 @@
    "DBC": 28.07
   },
   "plan": "Rebalances to 30% VTI / 40% TLT / 15% IEF / 7.5% GLD / 7.5% DBC at the first close of next year.",
-  "updated": "2026-12-29T12:55:41+00:00"
+  "updated": "2026-12-29T16:50:21+00:00"
  },
  "halloween": {
   "start": "2026-12-14",
@@ -445,7 +445,7 @@
    "SPY": 738.58
   },
   "plan": "Holds SPY until the last close of April.",
-  "updated": "2026-12-29T12:55:41+00:00"
+  "updated": "2026-12-29T16:50:21+00:00"
  },
  "shortvol": {
   "start": "2026-12-14",
@@ -508,7 +508,7 @@
    "SVXY": 57.57
   },
   "plan": "VIX 15.4 vs. 3-month VIX 18.2. Holds SVXY while the VIX is the lower one.",
-  "updated": "2026-12-29T12:55:41+00:00"
+  "updated": "2026-12-29T16:50:21+00:00"
  },
  "putwrite": {
   "start": "2026-12-14",
@@ -571,7 +571,7 @@
    "^PUT": 3653.17
   },
   "plan": "Keeps following the index; the index itself sells new puts every month.",
-  "updated": "2026-12-29T12:55:41+00:00"
+  "updated": "2026-12-29T16:50:21+00:00"
  },
  "pairs": {
   "start": "2026-12-14",
@@ -621,7 +621,7 @@
   "n": 0,
   "price": {},
   "plan": "The Coke/Pepsi gap is +1.0 sigma from normal. Opens a trade when it passes 2 either way.",
-  "updated": "2026-12-29T12:55:41+00:00"
+  "updated": "2026-12-29T16:50:21+00:00"
  },
  "yieldcurve": {
   "start": "2026-12-14",
@@ -684,7 +684,7 @@
    "SPY": 738.58
   },
   "plan": "10-year yield minus 3-month: +0.73 points. Holds SPY while it is positive.",
-  "updated": "2026-12-29T12:55:41+00:00"
+  "updated": "2026-12-29T16:50:21+00:00"
  },
  "smallvalue": {
   "start": "2026-12-14",
@@ -747,7 +747,7 @@
    "VBR": 236.56
   },
   "plan": "Holds VBR; the fund does its own rebalancing.",
-  "updated": "2026-12-29T12:55:41+00:00"
+  "updated": "2026-12-29T16:50:21+00:00"
  },
  "overnight": {
   "start": "2026-12-14",
@@ -938,7 +938,7 @@
    "SPY": 738.58
   },
   "plan": "Sells SPY at the next open, then buys again at the close.",
-  "updated": "2026-12-29T12:55:41+00:00"
+  "updated": "2026-12-29T16:50:21+00:00"
  },
  "vaa": {
   "start": "2026-12-14",
@@ -1001,7 +1001,7 @@
    "SHY": 81.12
   },
   "plan": "Holds SHY. Scores all seven funds again at month-end.",
-  "updated": "2026-12-29T12:55:42+00:00"
+  "updated": "2026-12-29T16:50:21+00:00"
  },
  "sig9": {
   "start": "2026-12-14",
@@ -1074,7 +1074,7 @@
    "AGG": 95.34
   },
   "plan": "TQQQ balance $75,443 vs. its quarter-end target $65,378. Sells the surplus or buys the shortfall after a quarter-end (the first one at least 45 days after the start).",
-  "updated": "2026-12-29T12:55:42+00:00",
+  "updated": "2026-12-29T16:50:21+00:00",
   "sig9": {
    "base": 59980.166343601544,
    "skip": null,
@@ -1142,6 +1142,6 @@
    "SPY": 738.58
   },
   "plan": "Stock weight this month: 14%. Resizes at the first close of next month.",
-  "updated": "2026-12-29T12:55:42+00:00"
+  "updated": "2026-12-29T16:50:21+00:00"
  }
 }
