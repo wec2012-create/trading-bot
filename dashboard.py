@@ -212,7 +212,7 @@ try:  # Mixed paper account: $100k simulated, 70% in the ETF bot's Alpaca paper 
     S0 = pd.Timestamp(MIX_START); eqs = {}
     for k, h in src.items():
         if h and h["dates"]: x = pd.Series(h["equity"], index=pd.to_datetime(h["dates"])); eqs[k] = x[~x.index.duplicated(keep="last")].sort_index()
-    idx = sorted({d for x in eqs.values() for d in x.index if d >= S0}); V = {k: 1e5 * w for k, w in MIX_W.items()}
+    idx = sorted({d for x in eqs.values() for d in x.index if d > S0}); V = {k: 1e5 * w for k, w in MIX_W.items()}
     out_d, out_e, last_m = [f"{S0:%Y-%m-%d}"], [1e5], S0.month
     for d in idx:
         for k, x in eqs.items():
@@ -227,6 +227,12 @@ try:  # Mixed paper account: $100k simulated, 70% in the ETF bot's Alpaca paper 
                  "updated": max([x for x in [(D.get("paper") or {}).get("updated"), ((D.get("ctrend") or {}).get("paper") or {}).get("updated")] if x] or [None])}
 except Exception as ex:
     print("mixed paper account skipped:", ex)
+if "cmp" in D and "ctrend" in D:  # Best bot: the five bots with an edge, weighted by risk (bestbot.py)
+    try:
+        import bestbot
+        _tbf = pd.read_csv("futbot_equity.csv", index_col=0, parse_dates=True)["tbill"] if os.path.exists("futbot_equity.csv") else None
+        D["best"] = bestbot.build(D, _tbf)
+    except Exception as ex: print("best bot skipped:", ex)
 if all(k in D for k in ("sip", "zdte", "pivot")):  # "New bots compared": the three bots of Dec 2026 side by side
     try:
         def _ser(k, s): x = D[k]; return pd.Series(x["series"][s], pd.to_datetime(x["dates"]))
