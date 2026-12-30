@@ -8,6 +8,8 @@
   "risk": 0.15,
   "top": 8,
   "cash": 0.003,
+  "bexit": null,
+  "bcoin": false,
   "cap": 10,
   "borrow": 0.1,
   "liq": 0.01,
@@ -610,7 +612,7 @@
  "trades": [],
  "open": [],
  "last_day": "2026-12-29",
- "updated": "2026-12-30T06:32:52+00:00",
+ "updated": "2026-12-30T07:00:55+00:00",
  "phase": "moonshot",
  "switched": null,
  "exposure": 0.0
