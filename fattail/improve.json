@@ -761,9 +761,411 @@
    "maxR": 66.9
   }
  },
+ "r56": {
+  "before": {
+   "train": {
+    "cagr": 0.6621,
+    "sh": 1.36,
+    "dd": -0.4609
+   },
+   "test": {
+    "cagr": 0.3264,
+    "sh": 1.04,
+    "dd": -0.2503
+   },
+   "all": {
+    "cagr": 0.5098,
+    "sh": 1.23,
+    "dd": -0.4774
+   },
+   "up": "7/10",
+   "n": 272,
+   "win": 0.335,
+   "r10": 25,
+   "r20": 14,
+   "maxR": 228.2,
+   "worst_year": -0.269
+  },
+  "rounds": [
+   {
+    "title": "Round 5: protect against big drops",
+    "cands": [
+     {
+      "label": "A. Turtle drawdown rule: trade as if the account were 20% smaller for every 10% below its peak",
+      "kw": {
+       "ddcut": 0.1
+      },
+      "train": {
+       "cagr": 0.648,
+       "sh": 1.41,
+       "dd": -0.3227
+      },
+      "test": {
+       "cagr": 0.2617,
+       "sh": 0.98,
+       "dd": -0.2103
+      },
+      "all": {
+       "cagr": 0.4708,
+       "sh": 1.25,
+       "dd": -0.3263
+      },
+      "up": "7/10",
+      "n": 289,
+      "win": 0.336,
+      "r10": 27,
+      "r20": 15,
+      "maxR": 228.2,
+      "worst_year": -0.1838,
+      "splits": 2,
+      "pass": false
+     },
+     {
+      "label": "B. Market volatility: risk x Bitcoin's usual volatility / its last 30 days' (0.5x to 1.5x)",
+      "kw": {
+       "mvol": [
+        0.5,
+        1.5
+       ]
+      },
+      "train": {
+       "cagr": 0.5487,
+       "sh": 1.21,
+       "dd": -0.4927
+      },
+      "test": {
+       "cagr": 0.3067,
+       "sh": 0.92,
+       "dd": -0.3247
+      },
+      "all": {
+       "cagr": 0.4406,
+       "sh": 1.1,
+       "dd": -0.5575
+      },
+      "up": "7/10",
+      "n": 247,
+      "win": 0.308,
+      "r10": 22,
+      "r20": 12,
+      "maxR": 66.9,
+      "worst_year": -0.311,
+      "splits": 0,
+      "pass": false
+     },
+     {
+      "label": "C. While Bitcoin is below its 200-day average, sell on a 10-day low instead of a 20-day low",
+      "kw": {
+       "bexit": 10
+      },
+      "train": {
+       "cagr": 0.6634,
+       "sh": 1.36,
+       "dd": -0.3994
+      },
+      "test": {
+       "cagr": 0.3521,
+       "sh": 1.11,
+       "dd": -0.2449
+      },
+      "all": {
+       "cagr": 0.5229,
+       "sh": 1.26,
+       "dd": -0.4137
+      },
+      "up": "8/10",
+      "n": 282,
+      "win": 0.344,
+      "r10": 25,
+      "r20": 14,
+      "maxR": 228.2,
+      "worst_year": -0.1954,
+      "splits": 10,
+      "pass": false
+     }
+    ],
+    "kept": "C. While Bitcoin is below its 200-day average, sell on a 10-day low instead of a 20-day low",
+    "by_rule": false,
+    "after": {
+     "train": {
+      "cagr": 0.6634,
+      "sh": 1.36,
+      "dd": -0.3994
+     },
+     "test": {
+      "cagr": 0.3521,
+      "sh": 1.11,
+      "dd": -0.2449
+     },
+     "all": {
+      "cagr": 0.5229,
+      "sh": 1.26,
+      "dd": -0.4137
+     },
+     "up": "8/10",
+     "n": 282,
+     "win": 0.344,
+     "r10": 25,
+     "r20": 14,
+     "maxR": 228.2,
+     "worst_year": -0.1954
+    }
+   },
+   {
+    "title": "Round 6: building on C",
+    "cands": [
+     {
+      "label": "D. C plus the Turtle drawdown rule",
+      "kw": {
+       "ddcut": 0.1
+      },
+      "train": {
+       "cagr": 0.6437,
+       "sh": 1.43,
+       "dd": -0.2969
+      },
+      "test": {
+       "cagr": 0.323,
+       "sh": 1.11,
+       "dd": -0.2143
+      },
+      "all": {
+       "cagr": 0.4986,
+       "sh": 1.3,
+       "dd": -0.2969
+      },
+      "up": "8/10",
+      "n": 295,
+      "win": 0.342,
+      "r10": 27,
+      "r20": 15,
+      "maxR": 228.2,
+      "worst_year": -0.1146,
+      "splits": 1,
+      "pass": false
+     },
+     {
+      "label": "E. Half the risk on new trades while Bitcoin is below its 200-day average",
+      "kw": {
+       "bearrisk": 0.5
+      },
+      "train": {
+       "cagr": 0.6888,
+       "sh": 1.46,
+       "dd": -0.3059
+      },
+      "test": {
+       "cagr": 0.3499,
+       "sh": 1.13,
+       "dd": -0.2605
+      },
+      "all": {
+       "cagr": 0.5351,
+       "sh": 1.32,
+       "dd": -0.3431
+      },
+      "up": "8/10",
+      "n": 286,
+      "win": 0.35,
+      "r10": 25,
+      "r20": 14,
+      "maxR": 228.2,
+      "worst_year": -0.0951,
+      "splits": 3,
+      "pass": false
+     },
+     {
+      "label": "F. Also sell on a 10-day low when the coin itself is below its own 200-day average",
+      "kw": {
+       "bcoin": true
+      },
+      "train": {
+       "cagr": 0.6634,
+       "sh": 1.36,
+       "dd": -0.3994
+      },
+      "test": {
+       "cagr": 0.3707,
+       "sh": 1.16,
+       "dd": -0.2403
+      },
+      "all": {
+       "cagr": 0.5317,
+       "sh": 1.28,
+       "dd": -0.4101
+      },
+      "up": "8/10",
+      "n": 283,
+      "win": 0.35,
+      "r10": 25,
+      "r20": 14,
+      "maxR": 228.2,
+      "worst_year": -0.1954,
+      "splits": 10,
+      "pass": true
+     }
+    ],
+    "kept": "F. Also sell on a 10-day low when the coin itself is below its own 200-day average",
+    "by_rule": true,
+    "after": {
+     "train": {
+      "cagr": 0.6634,
+      "sh": 1.36,
+      "dd": -0.3994
+     },
+     "test": {
+      "cagr": 0.3707,
+      "sh": 1.16,
+      "dd": -0.2403
+     },
+     "all": {
+      "cagr": 0.5317,
+      "sh": 1.28,
+      "dd": -0.4101
+     },
+     "up": "8/10",
+     "n": 283,
+     "win": 0.35,
+     "r10": 25,
+     "r20": 14,
+     "maxR": 228.2,
+     "worst_year": -0.1954
+    }
+   }
+  ],
+  "neighbors": [
+   {
+    "label": "10-day exit, 200-day average (kept)",
+    "train": {
+     "cagr": 0.6634,
+     "sh": 1.36,
+     "dd": -0.3994
+    },
+    "test": {
+     "cagr": 0.3707,
+     "sh": 1.16,
+     "dd": -0.2403
+    },
+    "all": {
+     "cagr": 0.5317,
+     "sh": 1.28,
+     "dd": -0.4101
+    },
+    "up": "8/10",
+    "n": 283,
+    "win": 0.35,
+    "r10": 25,
+    "r20": 14,
+    "maxR": 228.2,
+    "worst_year": -0.1954
+   },
+   {
+    "label": "7-day exit",
+    "train": {
+     "cagr": 0.6641,
+     "sh": 1.38,
+     "dd": -0.3243
+    },
+    "test": {
+     "cagr": 0.3622,
+     "sh": 1.16,
+     "dd": -0.2362
+    },
+    "all": {
+     "cagr": 0.5281,
+     "sh": 1.29,
+     "dd": -0.3259
+    },
+    "up": "8/10",
+    "n": 291,
+    "win": 0.351,
+    "r10": 23,
+    "r20": 13,
+    "maxR": 228.2,
+    "worst_year": -0.0866
+   },
+   {
+    "label": "14-day exit",
+    "train": {
+     "cagr": 0.6818,
+     "sh": 1.39,
+     "dd": -0.4393
+    },
+    "test": {
+     "cagr": 0.3477,
+     "sh": 1.1,
+     "dd": -0.2464
+    },
+    "all": {
+     "cagr": 0.5304,
+     "sh": 1.27,
+     "dd": -0.4537
+    },
+    "up": "8/10",
+    "n": 273,
+    "win": 0.341,
+    "r10": 25,
+    "r20": 14,
+    "maxR": 228.2,
+    "worst_year": -0.2485
+   },
+   {
+    "label": "150-day average",
+    "train": {
+     "cagr": 0.6872,
+     "sh": 1.4,
+     "dd": -0.3977
+    },
+    "test": {
+     "cagr": 0.3701,
+     "sh": 1.15,
+     "dd": -0.2449
+    },
+    "all": {
+     "cagr": 0.544,
+     "sh": 1.3,
+     "dd": -0.412
+    },
+    "up": "8/10",
+    "n": 280,
+    "win": 0.354,
+    "r10": 26,
+    "r20": 14,
+    "maxR": 228.2,
+    "worst_year": -0.1954
+   },
+   {
+    "label": "250-day average",
+    "train": {
+     "cagr": 0.675,
+     "sh": 1.38,
+     "dd": -0.4035
+    },
+    "test": {
+     "cagr": 0.3621,
+     "sh": 1.14,
+     "dd": -0.2403
+    },
+    "all": {
+     "cagr": 0.5338,
+     "sh": 1.28,
+     "dd": -0.4142
+    },
+    "up": "8/10",
+    "n": 281,
+    "win": 0.352,
+    "r10": 25,
+    "r20": 14,
+    "maxR": 228.2,
+    "worst_year": -0.1954
+   }
+  ]
+ },
  "final": {
   "risk": 0.0075,
   "top": 8,
-  "cash": 0.003
+  "cash": 0.003,
+  "bexit": 10,
+  "bcoin": true
  }
 }

@@ -9,7 +9,7 @@ import crypto as C
 U = pd.read_parquet(sys.argv[1]); RATE = pd.read_parquet(sys.argv[2]).iloc[:, 0]; PA, QV = C.clean(U["c"], U["qv"]); LO = C.split_luna(U["l"])[PA.columns]
 top = QV.rolling(30, min_periods=30).mean().shift(1).rank(axis=1, ascending=False) <= 8; keep = [c for c in PA.columns if top[c].any()]  # coins that were ever tradable: same result, faster
 PA, QV, LO = PA[keep], QV[keep], LO[keep]
-FIN = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "improve.json")))["final"]; LEV = {k: C.MOON[k] for k in ("borrow", "liq")}
+FIN = {**json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "improve.json")))["final"], "bexit": None, "bcoin": False};  # round 4 rules LEV = {k: C.MOON[k] for k in ("borrow", "liq")}
 
 
 def run(kw, s0, days):

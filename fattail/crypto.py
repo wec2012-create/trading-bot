@@ -17,14 +17,20 @@ NOT = {"USDC", "BUSD", "TUSD", "USDP", "PAX", "DAI", "FDUSD", "USD1", "RLUSD", "
        "SUSD", "USDSB", "UST", "USTC", "WBTC", "WBETH", "BETH", "PAXG", "XAUT", "BTCST", "BKRW", "BIDR", "IDRT", "BVND", "TRY", "BRL", "NGN", "RUB", "UAH", "ZAR"}
 LEVERED = re.compile(r"(UP|DOWN|BULL|BEAR)$"); NOT_LEVERED = {"JUP", "SYRUP", "CETUS"}
 LUNA_END = pd.Timestamp("2022-05-13")
-BASE = dict(systems=((55, 20),), risk=0.005, stopn=2.0, nlen=20, trail=None, pyramid=0, step=0.5, btc=None, cost=0.0025, cap=1.0, volsize=None, wcap=None, istop=None, top=None, cash=None, rs=None, borrow=None, liq=None, switch=None)
+BASE = dict(systems=((55, 20),), risk=0.005, stopn=2.0, nlen=20, trail=None, pyramid=0, step=0.5, btc=None, cost=0.0025, cap=1.0, volsize=None, wcap=None, istop=None, top=None, cash=None, rs=None, borrow=None, liq=None, switch=None,
+            ddcut=None, mvol=None, bexit=None, bma=200, bearrisk=None, bcoin=False)
+# Round 5 options (off by default): ddcut = Turtle drawdown rule (size new trades as if the account were 20% smaller for every
+# `ddcut` it is below its peak); mvol = (lo, hi): risk x BTC's median 30-day volatility so far / its current one, kept within
+# lo..hi; bexit = n: while BTC is below its `bma`-day average, exit on an n-day low instead of the system's exit (kept in round 5).
+# Round 6 options: bearrisk = risk multiplier for new trades while BTC is below that average; bcoin = also use the n-day exit
+# when the coin itself is below its own `bma`-day average.
 
 
 # Moonshot ($150 paper account, Dec 2026): the same bot with leverage, aimed at turning $150 into $1,000 fast. Phase 1: risk 15% of the
 # account per trade, positions up to 10x the account, borrowing at 10% a year, liquidated if at the day's lows the account falls to 1%
 # of the positions. Once it reaches 6.67x its start ($1,000), phase 2: 1.5% risk and at most 2x, about half the growth-optimal leverage
 # in the backtest (fattail/moon.py has the numbers). Most months it loses; it is a lottery ticket, not an investment.
-MOON = dict(risk=0.15, cap=10, borrow=0.10, liq=0.01, switch=(6.67, {"risk": 0.015, "cap": 2}))
+MOON = dict(bexit=None, bcoin=False, risk=0.15, cap=10, borrow=0.10, liq=0.01, switch=(6.67, {"risk": 0.015, "cap": 2}))  # bexit/bcoin off: the moonshot keeps the rules it was tested with
 
 
 def sim(p, start=None, lo=None, op=None, qv=None, rate=None, **kw):
@@ -41,6 +47,13 @@ def sim(p, start=None, lo=None, op=None, qv=None, rate=None, **kw):
     sysl = P["systems"]; HI = {e: p.rolling(e).max().shift(1).to_numpy() for e, _ in sysl}; LO = {x: p.rolling(x).min().shift(1).to_numpy() for _, x in sysl}
     vol = p.pct_change().rolling(30).std().to_numpy() * np.sqrt(365)
     ok = np.ones(n, bool)
+    if P["mvol"] or P["bexit"] or P["bearrisk"]:
+        bv = p["BTC"].pct_change().rolling(30).std(); bmed = bv.expanding(180).median()
+        MV = (bmed / bv).clip(*P["mvol"]).fillna(1.0).to_numpy() if P["mvol"] else None
+        BEAR = (p["BTC"] < p["BTC"].rolling(P["bma"]).mean()).to_numpy()
+        CBEAR = (p < p.rolling(P["bma"]).mean()).to_numpy() if P["bcoin"] else None
+        if P["bexit"]: LOB = p.rolling(P["bexit"]).min().shift(1).to_numpy()
+    pk = 1.0
     if P["btc"]:
         b = p["BTC"]; ok = (b > b.rolling(P["btc"]).mean()).to_numpy()
     if P["istop"] or P["liq"] is not None: L = lo.reindex(index=days, columns=cols).to_numpy(float)
@@ -87,6 +100,7 @@ def sim(p, start=None, lo=None, op=None, qv=None, rate=None, **kw):
                 if L[t, j] < 0.9 * q["stop"]: f = min(f, (q["stop"] + L[t, j]) / 2)  # crash day: assume a fill halfway to the low
                 eq += q["units"] * (f - px); acts.append(("exit", k, "stop", f)); continue
             q["hi"] = max(q["hi"], px); xl = LO[dict(sysl)[e]][t, j]
+            if P["bexit"] and (BEAR[t] or (P["bcoin"] and CBEAR[t, j])) and P["bexit"] < dict(sysl)[e] and np.isfinite(LOB[t, j]): xl = LOB[t, j]
             tr = q["hi"] - P["trail"] * q["n"] if P["trail"] else -np.inf
             if px <= q["stop"] or px < xl or px <= tr: acts.append(("exit", k, "stop" if px <= q["stop"] else "trail"))
             elif P["pyramid"] and q["adds"] < P["pyramid"] and px >= q["last"] + P["step"] * q["n"]: acts.append(("add", k, ""))
@@ -104,7 +118,11 @@ def sim(p, start=None, lo=None, op=None, qv=None, rate=None, **kw):
             nn = N[t, j] if kind == "enter" else pos[k]["n"]
             r = P["risk"] / len(sysl)
             if P["volsize"]: r *= min(2.0, P["volsize"] / max(vol[t, j], 1e-9)) if np.isfinite(vol[t, j]) else 1.0
-            units = r * eq / (P["stopn"] * nn); gross = sum(q["units"] * X[t, kk[0]] for kk, q in pos.items() if np.isfinite(X[t, kk[0]]))
+            if P["mvol"]: r *= MV[t]
+            if P["bearrisk"] and BEAR[t]: r *= P["bearrisk"]
+            base = eq
+            if P["ddcut"] and pk > 0: base = eq * max(0.2, 1 - 0.2 * int((1 - eq / pk) / P["ddcut"]))
+            units = r * base / (P["stopn"] * nn); gross = sum(q["units"] * X[t, kk[0]] for kk, q in pos.items() if np.isfinite(X[t, kk[0]]))
             units = min(units, max(0.0, P["cap"] * eq - gross) / px)
             if P["wcap"]: units = min(units, max(0.0, P["wcap"] * eq / px - (pos[k]["units"] if k in pos else 0.0)))
             if units * px < 1e-4 * eq: continue
@@ -115,6 +133,7 @@ def sim(p, start=None, lo=None, op=None, qv=None, rate=None, **kw):
                 q = pos[k]; q["avg"] = (q["avg"] * q["units"] + px * units) / (q["units"] + units); q["units"] += units; q["cost"] += c; q["risk"] += units * P["stopn"] * nn
                 q["last"] = px; q["adds"] += 1; q["stop"] = max(q["stop"], px - P["stopn"] * nn)
         if t < s0: eq, pos, out, dead = 1.0, {}, [], False
+        pk = 1.0 if t < s0 else max(pk, eq)
         if P["switch"] and t >= s0 and not P.get("_sw") and eq >= P["switch"][0]:
             P.update(P["switch"][1]); P["_sw"] = days[t]; g = sum(q["units"] * X[t, kk[0]] for kk, q in pos.items() if np.isfinite(X[t, kk[0]]))
             f = min(1.0, P["cap"] * eq / g) if g > 0 else 1.0
