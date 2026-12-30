@@ -61,7 +61,7 @@
   "price": {
    "EFA": 99.9
   },
-  "updated": "2026-12-30T08:55:02+00:00",
+  "updated": "2026-12-30T12:54:44+00:00",
   "n": 1,
   "plan": "Checks its pick again at month-end and switches only if it changed."
  },
@@ -137,7 +137,7 @@
    "UPRO": 124.76,
    "TMF": 27.31
   },
-  "updated": "2026-12-30T08:55:02+00:00",
+  "updated": "2026-12-30T12:54:44+00:00",
   "n": 2,
   "plan": "Rebalances to 55/45 at the first close of next quarter."
  },
@@ -205,7 +205,7 @@
    "SSO": 63.12
   },
   "plan": "SPY $736.27 vs. its 200-day average $733.66. Holds SSO until SPY closes below it.",
-  "updated": "2026-12-30T08:55:02+00:00"
+  "updated": "2026-12-30T12:54:44+00:00"
  },
  "permanent": {
   "start": "2026-12-14",
@@ -291,7 +291,7 @@
    "GLD": 324.24
   },
   "plan": "Rebalances to 25% SPY / 25% TLT / 25% GLD / 25% T-bills at the first close of next year.",
-  "updated": "2026-12-30T08:55:02+00:00"
+  "updated": "2026-12-30T12:54:44+00:00"
  },
  "allweather": {
   "start": "2026-12-14",
@@ -397,7 +397,7 @@
    "DBC": 27.8
   },
   "plan": "Rebalances to 30% VTI / 40% TLT / 15% IEF / 7.5% GLD / 7.5% DBC at the first close of next year.",
-  "updated": "2026-12-30T08:55:02+00:00"
+  "updated": "2026-12-30T12:54:44+00:00"
  },
  "halloween": {
   "start": "2026-12-14",
@@ -463,7 +463,7 @@
    "SPY": 736.27
   },
   "plan": "Holds SPY until the last close of April.",
-  "updated": "2026-12-30T08:55:02+00:00"
+  "updated": "2026-12-30T12:54:44+00:00"
  },
  "shortvol": {
   "start": "2026-12-14",
@@ -529,7 +529,7 @@
    "SVXY": 57.41
   },
   "plan": "VIX 15.6 vs. 3-month VIX 18.5. Holds SVXY while the VIX is the lower one.",
-  "updated": "2026-12-30T08:55:02+00:00"
+  "updated": "2026-12-30T12:54:44+00:00"
  },
  "putwrite": {
   "start": "2026-12-14",
@@ -595,7 +595,7 @@
    "^PUT": 3652.28
   },
   "plan": "Keeps following the index; the index itself sells new puts every month.",
-  "updated": "2026-12-30T08:55:02+00:00"
+  "updated": "2026-12-30T12:54:44+00:00"
  },
  "pairs": {
   "start": "2026-12-14",
@@ -648,7 +648,7 @@
   "n": 0,
   "price": {},
   "plan": "The Coke/Pepsi gap is +1.0 sigma from normal. Opens a trade when it passes 2 either way.",
-  "updated": "2026-12-30T08:55:02+00:00"
+  "updated": "2026-12-30T12:54:44+00:00"
  },
  "yieldcurve": {
   "start": "2026-12-14",
@@ -714,7 +714,7 @@
    "SPY": 736.27
   },
   "plan": "10-year yield minus 3-month: +0.74 points. Holds SPY while it is positive.",
-  "updated": "2026-12-30T08:55:02+00:00"
+  "updated": "2026-12-30T12:54:44+00:00"
  },
  "smallvalue": {
   "start": "2026-12-14",
@@ -780,7 +780,7 @@
    "VBR": 235.97
   },
   "plan": "Holds VBR; the fund does its own rebalancing.",
-  "updated": "2026-12-30T08:55:02+00:00"
+  "updated": "2026-12-30T12:54:44+00:00"
  },
  "overnight": {
   "start": "2026-12-14",
@@ -990,7 +990,7 @@
    "SPY": 736.27
   },
   "plan": "Sells SPY at the next open, then buys again at the close.",
-  "updated": "2026-12-30T08:55:02+00:00"
+  "updated": "2026-12-30T12:54:44+00:00"
  },
  "vaa": {
   "start": "2026-12-14",
@@ -1056,7 +1056,7 @@
    "SHY": 81.11
   },
   "plan": "Holds SHY. Scores all seven funds again at month-end.",
-  "updated": "2026-12-30T08:55:03+00:00"
+  "updated": "2026-12-30T12:54:45+00:00"
  },
  "sig9": {
   "start": "2026-12-14",
@@ -1132,7 +1132,7 @@
    "AGG": 95.24
   },
   "plan": "TQQQ balance $74,046 vs. its quarter-end target $65,378. Sells the surplus or buys the shortfall after a quarter-end (the first one at least 45 days after the start).",
-  "updated": "2026-12-30T08:55:03+00:00",
+  "updated": "2026-12-30T12:54:45+00:00",
   "sig9": {
    "base": 59980.166343601544,
    "skip": null,
@@ -1203,7 +1203,7 @@
    "SPY": 736.27
   },
   "plan": "Stock weight this month: 14%. Resizes at the first close of next month.",
-  "updated": "2026-12-30T08:55:03+00:00"
+  "updated": "2026-12-30T12:54:45+00:00"
  },
  "gtaa": {
   "start": "2026-12-29",
@@ -1226,7 +1226,7 @@
   "n": 0,
   "price": {},
   "plan": "Buys SPY 20% / VNQ 20% at the next close.",
-  "updated": "2026-12-30T08:55:03+00:00"
+  "updated": "2026-12-30T12:54:45+00:00"
  },
  "sector": {
   "start": "2026-12-29",
@@ -1249,7 +1249,7 @@
   "n": 0,
   "price": {},
   "plan": "Buys XLE 33% / XLP 33% / XLV 33% at the next close.",
-  "updated": "2026-12-30T08:55:03+00:00"
+  "updated": "2026-12-30T12:54:45+00:00"
  },
  "adm": {
   "start": "2026-12-29",
@@ -1272,7 +1272,7 @@
   "n": 0,
   "price": {},
   "plan": "Buys TLT 100% at the next close.",
-  "updated": "2026-12-30T08:55:03+00:00"
+  "updated": "2026-12-30T12:54:45+00:00"
  },
  "haa": {
   "start": "2026-12-29",
@@ -1295,7 +1295,7 @@
   "n": 0,
   "price": {},
   "plan": "Holds T-bills. Picks again at the month-end and trades at the first close of the next month.",
-  "updated": "2026-12-30T08:55:03+00:00"
+  "updated": "2026-12-30T12:54:45+00:00"
  },
  "aaa": {
   "start": "2026-12-29",
@@ -1318,7 +1318,7 @@
   "n": 0,
   "price": {},
   "plan": "Buys DBC 17% / EWJ 6% / IEF 71% / VGK 5% at the next close.",
-  "updated": "2026-12-30T08:55:03+00:00"
+  "updated": "2026-12-30T12:54:45+00:00"
  },
  "ibs": {
   "start": "2026-12-29",
@@ -1341,7 +1341,7 @@
   "n": 0,
   "price": {},
   "plan": "Last close $674.72, IBS 0.24 (0 = closed at the day's low). Waits in T-bills for a close with IBS below 0.2.",
-  "updated": "2026-12-30T08:55:03+00:00"
+  "updated": "2026-12-30T12:54:45+00:00"
  },
  "tom": {
   "start": "2026-12-29",
@@ -1364,7 +1364,7 @@
   "n": 0,
   "price": {},
   "plan": "In T-bills; buys SPY at the close on about Dec 30. Calendar dates are estimated (holidays can shift them a day).",
-  "updated": "2026-12-30T08:55:03+00:00"
+  "updated": "2026-12-30T12:54:45+00:00"
  },
  "paired": {
   "start": "2026-12-29",
@@ -1387,7 +1387,7 @@
   "n": 0,
   "price": {},
   "plan": "Buys SPY 100% at the next close.",
-  "updated": "2026-12-30T08:55:03+00:00"
+  "updated": "2026-12-30T12:54:45+00:00"
  },
  "double7": {
   "start": "2026-12-29",
@@ -1410,7 +1410,7 @@
   "n": 0,
   "price": {},
   "plan": "SPY $736.27, 200-day average $733.66. Waits in T-bills for a 7-day closing low (now $727.39) while above the average.",
-  "updated": "2026-12-30T08:55:03+00:00"
+  "updated": "2026-12-30T12:54:45+00:00"
  },
  "tltme": {
   "start": "2026-12-29",
@@ -1433,6 +1433,6 @@
   "n": 0,
   "price": {},
   "plan": "Buys TLT at the next close.",
-  "updated": "2026-12-30T08:55:03+00:00"
+  "updated": "2026-12-30T12:54:45+00:00"
  }
 }
