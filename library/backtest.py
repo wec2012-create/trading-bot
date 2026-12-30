@@ -11,6 +11,7 @@ The first three (gem, rsi2, hfea) come from popular/backtest.py; the ten below a
   smallvalue Fama-French small-cap value portfolio (Ken French data library)
   overnight  The overnight effect: buy SPY at the close, sell at the next open, every day
 Three more (vaa, sig9, volman) were added in December 2026; their rules are in library/extra.py.
+Ten more (gtaa, sector, adm, haa, aaa, ibs, tom, paired, double7, tltme) were added on 2026-12-29: library/more10.py.
 -> library_equity.csv (daily growth of $100,000 per strategy, plus SPY and T-bills) and library_now.json. python library/backtest.py"""
 import importlib.util, io, json, os, zipfile
 import numpy as np, pandas as pd, requests, yfinance as yf
@@ -19,6 +20,8 @@ _sp = importlib.util.spec_from_file_location("popbt", os.path.join(os.path.dirna
 pop = importlib.util.module_from_spec(_sp); _sp.loader.exec_module(pop)
 _sx = importlib.util.spec_from_file_location("libextra", os.path.join(os.path.dirname(os.path.abspath(__file__)), "extra.py"))
 X = importlib.util.module_from_spec(_sx); _sx.loader.exec_module(X)
+_sm = importlib.util.spec_from_file_location("libmore10", os.path.join(os.path.dirname(os.path.abspath(__file__)), "more10.py"))
+M10 = importlib.util.module_from_spec(_sm); _sm.loader.exec_module(M10)
 COST = 0.0005  # 5 bp per unit of the account traded
 
 
@@ -62,6 +65,7 @@ if __name__ == "__main__":
     now = pd.Timestamp.now(tz="America/New_York")
     cut = now.normalize().tz_localize(None) - pd.Timedelta(days=0 if now.hour >= 16 else 1)  # completed sessions only
     T = ["SPY", "EFA", "AGG", "TLT", "IEF", "GLD", "DBC", "VTI", "UPRO", "TMF", "SVXY", "KO", "PEP", "EEM", "LQD", "SHY", "QQQ", "TQQQ"]
+    T += sorted({t for k in M10.KEYS for t in M10.U[k] if not t.endswith(("_HIGH", "_LOW"))} - set(T))
     px = pd.DataFrame({t: get(t) for t in T}).sort_index().loc[:cut]
     spy_o = get("SPY", ["Open", "Close"]).loc[:cut]
     irx = get("^IRX"); tnx = get("^TNX"); vix = get("^VIX"); vix3m = get("^VIX3M"); putw = get("^PUT")
@@ -133,6 +137,21 @@ if __name__ == "__main__":
     R["sig9"], sh, TR["sig9"], _ = X.sig9_backtest(px, rf, pop.SPREAD, COST); NOW["sig9"] = f"TQQQ {sh.iloc[-1]:.0%} / bonds {1 - sh.iloc[-1]:.0%}"
     v = X.volman(get("^GSPC").loc[:cut], idx); R["volman"] = (v * r.SPY.fillna(0) + (1 - v) * rf - (v - 1).clip(lower=0) * pop.SPREAD / 252 - v.diff().abs().fillna(0) * COST).iloc[1:]
     NOW["volman"] = f"{v.iloc[-1]:.0%} SPY" + (f" / {1 - v.iloc[-1]:.0%} T-bills" if v.iloc[-1] < 1 else ""); TR["volman"] = (v.diff().abs() > 1e-9).sum() / (len(v) / 252)
+
+    # --- ten more (library/more10.py) ---
+    qhl = get("QQQ", ["High", "Low"]).reindex(idx); P10 = px.assign(QQQ_HIGH=qhl.High, QQQ_LOW=qhl.Low)
+    for k in M10.KEYS:
+        W = M10.weights(k, P10[M10.U[k]]); fut = W.loc[W.index > idx[-1]]
+        nxt = fut.iloc[0] if len(fut) else None  # calendar rules: the next session's holding is known today
+        s0 = max(P10[t].first_valid_index() for t in M10.U[k])  # every fund the rule looks at exists
+        W = W.loc[W.index.isin(idx)].loc[s0:].iloc[1:]
+        if k not in M10.CAL: nxt = W.iloc[-1]
+        ch = W.diff().abs().sum(axis=1); ch.iloc[0] = W.iloc[0].abs().sum()
+        R[k] = (W * r[W.columns].reindex(W.index).fillna(0)).sum(axis=1) + (1 - W.sum(axis=1)) * rf.reindex(W.index) - ch * COST
+        h = nxt[nxt > 1e-9]
+        NOW[k] = ("Holding " + " / ".join(f"{t} {v:.0%}" for t, v in h.items()) if len(h) > 1 else f"Holding {h.index[0]}" if len(h) else "In T-bills") + \
+                 (f" ({1 - h.sum():.0%} T-bills)" if len(h) and h.sum() < 0.999 else "")
+        TR[k] = (ch > 1e-9).sum() / (len(W) / 252)
 
     R["SPY"] = r.SPY
     D = pd.DataFrame(R).loc["1993-02":]

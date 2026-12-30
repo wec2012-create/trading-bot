@@ -12,7 +12,10 @@ SEEN, SITE, MAX = "notify_seen.json", "https://wec2012-create.github.io/trading-
 FAST = {"ema": "EMA crossover", "supertrend": "Supertrend", "donchian": "Donchian breakout", "macd": "MACD (4-hour)", "rsi2h": "RSI(2) on 2-hour candles", "bollinger": "Bollinger Band bounce"}
 LIB = {"gem": "Dual Momentum (GEM)", "hfea": "Hedgefundie's Excellent Adventure", "lrr": "Leverage for the Long Run", "permanent": "Permanent Portfolio", "allweather": "All Weather",
        "halloween": "Sell in May (Halloween)", "shortvol": "Short volatility", "putwrite": "Put-writing", "pairs": "Pairs trading: Coke vs Pepsi", "yieldcurve": "Yield-curve recession signal",
-       "smallvalue": "Small-cap value", "overnight": "The overnight effect", "vaa": "Vigilant Asset Allocation", "sig9": "9Sig", "volman": "Volatility-managed stocks"}
+       "smallvalue": "Small-cap value", "overnight": "The overnight effect", "vaa": "Vigilant Asset Allocation", "sig9": "9Sig", "volman": "Volatility-managed stocks",
+       "gtaa": "Faber GTAA 5", "sector": "Sector momentum", "adm": "Accelerating Dual Momentum", "haa": "Hybrid Asset Allocation",
+       "aaa": "Adaptive Asset Allocation", "ibs": "IBS mean reversion (QQQ)", "tom": "Turn of the month", "paired": "Paired switching",
+       "double7": "Double 7s", "tltme": "Treasury month-end"}
 PROP = {"rsi2": "RSI(2)", "d7": "Double 7s", "crsi": "Cumulative RSI"}
 
 

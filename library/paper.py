@@ -14,13 +14,17 @@ _sp = importlib.util.spec_from_file_location("popbt", os.path.join(os.path.dirna
 pop = importlib.util.module_from_spec(_sp); _sp.loader.exec_module(pop)
 _sx = importlib.util.spec_from_file_location("libextra", os.path.join(os.path.dirname(os.path.abspath(__file__)), "extra.py"))
 X = importlib.util.module_from_spec(_sx); _sx.loader.exec_module(X)
+_sm = importlib.util.spec_from_file_location("libmore10", os.path.join(os.path.dirname(os.path.abspath(__file__)), "more10.py"))
+M10 = importlib.util.module_from_spec(_sm); _sm.loader.exec_module(M10)
+OPEN = {"ibs": "QQQ", "double7": "SPY"}  # short-term trades: decided at a close, filled at the next open (as a real order could be)
 CASH, F, KEEP = 100_000.0, "library_paper.json", 40  # KEEP = trades kept in the log (the count keeps going)
 
 # strategy -> price series it needs ("SPY" is added to all for the benchmark)
 NEED = {"gem": ["EFA", "AGG"], "hfea": ["UPRO", "TMF"], "lrr": ["SSO"], "permanent": ["TLT", "GLD"],
         "allweather": ["VTI", "TLT", "IEF", "GLD", "DBC"], "halloween": [], "shortvol": ["SVXY", "^VIX", "^VIX3M"],
         "putwrite": ["^PUT"], "pairs": ["KO", "PEP"], "yieldcurve": ["^TNX", "^IRX"], "smallvalue": ["VBR"], "overnight": ["SPY_OPEN"],
-        "vaa": ["EFA", "EEM", "AGG", "LQD", "IEF", "SHY"], "sig9": ["TQQQ", "AGG"], "volman": []}
+        "vaa": ["EFA", "EEM", "AGG", "LQD", "IEF", "SHY"], "sig9": ["TQQQ", "AGG"], "volman": [],
+        **{k: [t for t in M10.U[k] if t != "SPY"] + ([OPEN[k] + "_OPEN"] if k in OPEN else []) for k in M10.KEYS}}  # the ten from more10.py
 COST = {"shortvol": 0.001, "overnight": 0.0001}  # per $ traded; everything else 5 bp
 MIX = {"hfea": {"UPRO": .55, "TMF": .45}, "permanent": {"SPY": .25, "TLT": .25, "GLD": .25},  # the rest is T-bills
        "allweather": {"VTI": .30, "TLT": .40, "IEF": .15, "GLD": .075, "DBC": .075}, "putwrite": {"^PUT": 1.0}, "smallvalue": {"VBR": 1.0}}
@@ -29,6 +33,7 @@ WINTER = (11, 12, 1, 2, 3, 4)
 
 def signals(k, px, rf, S):
     """Everything the rules look at, indexed by session."""
+    if k in M10.KEYS: return M10.weights(k, px[M10.U[k]])
     if k == "gem": return pop.gem(px, rf)[1]  # already the pick from the last month-end
     if k == "vaa": return X.vaa(px)  # same: the pick from the last month-end
     if k == "volman": return X.volman(S["^GSPC"], px.index)  # the weight from the last month-end
@@ -43,6 +48,13 @@ def signals(k, px, rf, S):
 def target(k, a, day, prev, sig):
     """(target weights, trade now?, reason) at the close of `day`, knowing prices up to `prev` (calendar rules: the date)."""
     held = set(a["hold"])
+    if k in M10.KEYS:  # calendar rules use the next session's known holding; the others the last close's decision
+        row = sig.loc[sig.index > day].iloc[0] if k in M10.CAL else sig.loc[day]
+        t = {c: float(v) for c, v in row.items() if v > 1e-9}
+        new = (k in M10.MONTHLY and day.month != prev.month) or (k == "paired" and day.quarter != prev.quarter)
+        why = {"gtaa": "monthly trend check", "sector": "monthly top 3", "adm": "monthly pick", "haa": "monthly pick", "aaa": "monthly top 5",
+               "paired": "quarterly switch", "tom": "turn of the month" if t else "turn of the month over", "tltme": "last 5 days of the month" if t else "month over"}[k]
+        return t, not held or set(t) != held or (new and bool(t)), why
     if k in MIX:
         new = {"hfea": day.quarter != prev.quarter, "permanent": day.year != prev.year, "allweather": day.year != prev.year}.get(k, False)
         return MIX[k], not held or new, "quarterly rebalance" if k == "hfea" else "yearly rebalance"
@@ -82,6 +94,15 @@ def step(k, a, day, prev, px, r, rf, sig):
             log(a, day, "SPY", -v, px.at[day, "SPY_OPEN"], "sell at the open")
         eq = a["cash"] * (1 - cost); a["cash"], a["hold"] = 0.0, {"SPY": eq}
         log(a, day, "SPY", eq, px.at[day, "SPY"], "buy at the close")
+    elif k in OPEN:  # fill at this open what the last close decided, then mark to this close
+        sym = OPEN[k]; want, v = float(sig.at[day, sym]) > 0, a["hold"].get(sym, 0.0); o = float(px.at[day, sym + "_OPEN"])
+        if want and not v:
+            v = a["cash"] * (1 - cost); log(a, day, sym, v, o, "first buy" if a["n"] == 0 else "buy at the open"); a["cash"] = 0.0
+            a["hold"] = {sym: v * float(px.at[day, sym]) / o}
+        elif v and not want:
+            v *= o / float(px.at[prev, sym]); a["cash"] += v * (1 - cost); log(a, day, sym, -v, o, "sell at the open"); a["hold"] = {}
+        elif v: a["hold"][sym] = v * (1 + float(r.at[day, sym]))
+        eq = a["cash"] + sum(a["hold"].values())
     else:
         short = -sum(v for v in a["hold"].values() if v < 0)
         a["hold"] = {t: v * (1 + float(r.at[day, t])) for t, v in a["hold"].items()}
@@ -106,6 +127,7 @@ def step(k, a, day, prev, px, r, rf, sig):
 def plan(k, a, px, sig):
     """What happens next, in plain words, from the latest close."""
     first, nxt = not a["hold"], "at the next close"
+    if k in M10.KEYS: return plan10(k, a, px, sig)
     if k == "gem":
         pick = sig.columns[sig.iloc[-1] > 0][0]
         return f"Buys {pick} {nxt}." if first else "Checks its pick again at month-end and switches only if it changed."
@@ -142,15 +164,42 @@ def plan(k, a, px, sig):
     return what + (f" Closes the trade {nxt}." if np.sign(s) == p else " Closes the trade when it is back to 0.")
 
 
+def plan10(k, a, px, sig):
+    h = " / ".join(f"{t} {v / (a['cash'] + sum(a['hold'].values())):.0%}" for t, v in a["hold"].items()) if a["hold"] else "T-bills"
+    if k in OPEN:
+        sym = OPEN[k]; c = px[sym]; want = float(sig[sym].iloc[-1]) > 0  # what the latest close decided
+        if k == "ibs":
+            hi, lo = float(px.QQQ_HIGH.iloc[-1]), float(px.QQQ_LOW.iloc[-1]); v = (c.iloc[-1] - lo) / (hi - lo) if hi > lo else .5
+            what = f"Last close ${c.iloc[-1]:.2f}, IBS {v:.2f} (0 = closed at the day's low)."
+            if want and not a["hold"]: return what + " Buys QQQ at the next open."
+            if not want and a["hold"]: return what + " Sells QQQ at the next open."
+            return what + (f" Holds QQQ until a close above the day before's high (${hi:.2f})." if a["hold"] else " Waits in T-bills for a close with IBS below 0.2.")
+        m200, lo7, hi7 = c.rolling(200).mean().iloc[-1], c.iloc[-7:].min(), c.iloc[-7:].max()
+        what = f"SPY ${c.iloc[-1]:.2f}, 200-day average ${m200:.2f}."
+        if want and not a["hold"]: return what + " Buys SPY at the next open (7-day closing low)."
+        if not want and a["hold"]: return what + " Sells SPY at the next open (7-day closing high)."
+        return what + (f" Holds SPY until a 7-day closing high (now ${hi7:.2f})." if a["hold"] else f" Waits in T-bills for a 7-day closing low (now ${lo7:.2f}) while above the average.")
+    if k in M10.CAL:
+        fut = sig.loc[sig.index > px.index[-1]]; cur = fut.iloc[0].iloc[0]; ch = fut.index[(fut.iloc[:, 0] != cur).values]
+        sym = fut.columns[0]; when = f"{fut.index[fut.index < ch[0]][-1] if (fut.index < ch[0]).any() else px.index[-1]:%b %d}" if len(ch) else "later"
+        if not a["hold"] and cur > 0: return f"Buys {sym} at the next close."
+        return (f"Holds {sym}; sells at the close on about {when}." if a["hold"] else f"In T-bills; buys {sym} at the close on about {when}.") + " Calendar dates are estimated (holidays can shift them a day)."
+    row = sig.iloc[-1]; t = " / ".join(f"{c} {v:.0%}" for c, v in row.items() if v > 1e-9) or "T-bills"
+    when = "quarter" if k == "paired" else "month"
+    if not a["hold"] and t != "T-bills": return f"Buys {t} at the next close."
+    return f"Holds {h}{' (the rest in T-bills)' if a['cash'] > 1 and a['hold'] else ''}. Picks again at the {when}-end and trades at the first close of the next {when}."
+
+
 def load():
     now = pd.Timestamp.now(tz="America/New_York"); done = now.hour * 60 + now.minute >= 16 * 60 + 20
     cut = now.normalize().tz_localize(None) - pd.Timedelta(days=0 if done else 1)  # completed sessions only
     S = {}
-    for t in sorted({"SPY", "^IRX", "^GSPC"} | {t for v in NEED.values() for t in v} - {"SPY_OPEN"}):
+    for t in sorted({"SPY", "^IRX", "^GSPC"} | {t.split("_")[0] for v in NEED.values() for t in v}):
         try:
             d = yf.Ticker(t).history(period="max", auto_adjust=True); d.index = d.index.tz_localize(None).normalize()
             S[t] = d["Close"].dropna().loc[:cut]
-            if t == "SPY": S["SPY_OPEN"] = d["Open"].dropna().loc[:cut]
+            if t in ("SPY", "QQQ"):
+                for c in ("Open", "High", "Low"): S[f"{t}_{c.upper()}"] = d[c].dropna().loc[:cut]
         except Exception as ex: print(f"{t}: no data ({ex})")
     return S
 

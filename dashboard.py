@@ -259,7 +259,8 @@ if all(k in D for k in ("sip", "zdte", "pivot")):  # "New bots compared": the th
                                  "usd": [Pv["rows"][0][7], Pv["rows"][4][7]]}] + ([{"k": "ctrend", "from": D["ctrend"]["start"], "to": D["ctrend"]["asof"], "trades": f"{D['ctrend']['kpi']['n']:,}", "win": f"{D['ctrend']['kpi']['win'] * 100:.0f}%", "real": row(D["ctrend"]["rows"][0][1]["all"]), "free": row(D["ctrend"]["free"]), "freelab": "no fees"}] if "ctrend" in D and "free" in D["ctrend"] else []) + ([{"k": "mix", "from": D["ctrend"]["mix"]["from"], "to": D["ctrend"]["mix"]["to"], "trades": "—", "win": "—", "real": row(next(r for r in D["ctrend"]["mix"]["rows"] if r["k"] == .3)), "free": None}] if "mix" in D.get("ctrend", {}) else [])}
     except Exception as ex: print("new-bots comparison skipped:", ex)
 if os.path.exists("prop_paper.json"): D["propp"] = json.load(open("prop_paper.json"))  # simulated prop-challenge accounts
-LIB_ADDED = {"gem": "2026-12-14", "rsi2": "2026-12-14", "hfea": "2026-12-14"}  # others: added 2026-12-15 (forward record starts there)
+LIB_ADDED = {"gem": "2026-12-14", "rsi2": "2026-12-14", "hfea": "2026-12-14",
+             **{k: "2026-12-29" for k in ("gtaa", "sector", "adm", "haa", "aaa", "ibs", "tom", "paired", "double7", "tltme")}}  # others: added 2026-12-15 (forward record starts there)
 try:  # Strategy library: 16 published strategies, each on its own page (library/backtest.py)
     Lq = pd.read_csv("library_equity.csv", index_col=0, parse_dates=True); tbr = Lq["tbill"].pct_change().fillna(0)
     LN = json.load(open("library_now.json")) if os.path.exists("library_now.json") else {"now": {}, "tpy": {}}
@@ -281,6 +282,12 @@ try:  # Strategy library: 16 published strategies, each on its own page (library
                   "added": f"{a0:%Y-%m-%d}", "fwd": round(float(post.iloc[-1] / pre.iloc[-1] - 1), 4) if len(pre) and len(post) else None,
                   "asof": f"{x.index[-1]:%Y-%m-%d}"}
     D["lib"] = lib
+    TEN = [k for k in ("gtaa", "sector", "adm", "haa", "aaa", "ibs", "tom", "paired", "double7", "tltme") if k in Lq]
+    if TEN:  # the ten added 2026-12-29, side by side over the same years
+        c0 = max(Lq[k].first_valid_index() for k in TEN); end = Lq.index[-1]; out = []
+        for nm, a0 in ((f"Since {c0:%b %Y}", c0), ("Since 2017", pd.Timestamp("2017-01-01")), ("5 years", end - pd.DateOffset(years=5)), ("1 year", end - pd.DateOffset(years=1))):
+            out.append({"name": nm, "s": {k: _st(Lq[k].loc[a0:]) for k in TEN + ["SPY"]}})
+        D["lib10"] = {"keys": TEN, "windows": out}
 except Exception as ex:
     print("strategy library skipped:", ex)
 FWD_DAYS, FWD_REBAL = 91, 12  # recommended minimum forward test: 3 months, about 12 rebalance days
