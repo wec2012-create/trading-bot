@@ -1,7 +1,7 @@
 {
  "start": "2026-12-29",
  "cash0": 150.0,
- "equity": 150.0,
+ "equity": 150.02,
  "n": 0,
  "wins": 0,
  "settings": {
@@ -597,14 +597,20 @@
   "\u725b\u6765"
  ],
  "hist": {
-  "dates": [],
-  "equity": [],
-  "btc": []
+  "dates": [
+   "2026-12-29"
+  ],
+  "equity": [
+   150.02
+  ],
+  "btc": [
+   150.0
+  ]
  },
  "trades": [],
  "open": [],
- "last_day": "2026-12-28",
- "updated": "2026-12-29T20:47:32+00:00",
+ "last_day": "2026-12-29",
+ "updated": "2026-12-30T01:01:17+00:00",
  "phase": "moonshot",
  "switched": null,
  "exposure": 0.0
