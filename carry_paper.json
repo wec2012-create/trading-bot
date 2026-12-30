@@ -1,0 +1,38 @@
+{
+ "start": "2026-12-30",
+ "equity": 100000.0,
+ "last_day": "2026-12-28",
+ "hist": {
+  "dates": [],
+  "equity": [],
+  "btc": []
+ },
+ "halves": {
+  "BTC": {
+   "on": false,
+   "value": 50000.0,
+   "position": 0.0,
+   "since": null,
+   "funding_so_far": 0.0,
+   "funding_7d": 0.0377,
+   "price": 48074.98
+  },
+  "ETH": {
+   "on": false,
+   "value": 50000.0,
+   "position": 0.0,
+   "since": null,
+   "funding_so_far": 0.0,
+   "funding_7d": 0.0291,
+   "price": 1537.75
+  }
+ },
+ "trades": [],
+ "funding_source": {
+  "binance_to": null,
+  "okx_days": [
+   "2026-12-30"
+  ]
+ },
+ "updated": "2026-12-30T07:44:38+00:00"
+}
