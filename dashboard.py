@@ -188,7 +188,7 @@ if os.path.exists("improved/site.json"):  # improved bots: test results + the tw
         if os.path.exists(f): D["imp"][k] = json.load(open(f))
 if os.path.exists("fast_stats.json"): D["fast"] = json.load(open("fast_stats.json"))  # fast (4-6 h) strategies: backtest
 if os.path.exists("fast_paper.json"): D["fastp"] = json.load(open("fast_paper.json"))  # and their simulated accounts
-for k in ("sip", "zdte", "pivot", "ctrend"):  # stocks-in-play opening-range bot, 0DTE options bot: backtest + simulated account
+for k in ("sip", "zdte", "pivot", "ctrend", "carry"):  # stocks-in-play opening-range bot, 0DTE options bot: backtest + simulated account
     if os.path.exists(f"{k}_stats.json"): D[k] = {**json.load(open(f"{k}_stats.json")), "paper": json.load(open(f"{k}_paper.json")) if os.path.exists(f"{k}_paper.json") else None}
 if "ctrend" in D and "weekly" in D["ctrend"] and "v5" in E:  # crypto trend mixed with the ETF bot: weekly, rebalanced monthly
     try:
@@ -233,6 +233,16 @@ if "cmp" in D and "ctrend" in D:  # Best bot: the five bots with an edge, weight
         _tbf = pd.read_csv("futbot_equity.csv", index_col=0, parse_dates=True)["tbill"] if os.path.exists("futbot_equity.csv") else None
         D["best"] = bestbot.build(D, _tbf)
     except Exception as ex: print("best bot skipped:", ex)
+if "carry" in D and "weekly" in D["carry"]:  # crypto carry: how it moves with the other bots (weekly returns)
+    try:
+        _w = D["carry"].pop("weekly"); _cr = pd.Series(_w["bot"], pd.to_datetime(_w["dates"])).pct_change()
+        _o = {}
+        if "best" in D: _o["Best bot"] = pd.Series(D["best"]["series"]["best"], pd.to_datetime(D["best"]["dates"])).pct_change()
+        if "ctrend" in D: _o["Crypto trend"] = pd.Series(D["ctrend"]["series"]["bot"], pd.to_datetime(D["ctrend"]["dates"])).resample("W-FRI").last().pct_change()
+        _o["Holding Bitcoin"] = pd.Series(D["carry"]["series"]["btc"], pd.to_datetime(D["carry"]["dates"])).resample("W-FRI").last().pct_change()
+        if "v5" in E: _o["Holding SPY"] = E["SPY"].resample("W-FRI").last().pct_change()
+        D["carry"]["corr"] = [[k, round(float(pd.concat([_cr, v], axis=1, sort=True).dropna().corr().iloc[0, 1]), 2)] for k, v in _o.items()]
+    except Exception as ex: print("carry correlations skipped:", ex)
 if all(k in D for k in ("sip", "zdte", "pivot")):  # "New bots compared": the three bots of Dec 2026 side by side
     try:
         def _ser(k, s): x = D[k]; return pd.Series(x["series"][s], pd.to_datetime(x["dates"]))

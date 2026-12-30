@@ -105,10 +105,20 @@ def events():
         f = lambda v: f"${v:,.2f}" if v >= 1 else f"${v:.4g}"
         for t in ct.get("trades", []):
             add(t["out"] + "T24", f"ctrend|{t['coin']}|{t['in']}|out", f"Crypto trend: SELL {t['coin']}, {t['R']:+.1f}R, {usd(t['pl'], True)}",
-                f"Sold {t['coin']} at {f(t['pout'])} ({'stop' if t['why'] == 'stop' else '20-day low'}); bought {t['in']} at {f(t['pin'])}: {t['R']:+.1f}R, {usd(t['pl'], True)}.\nAccount {usd(ct['equity'])}.", "chart_with_upwards_trend" if t["pl"] > 0 else "chart_with_downwards_trend")
+                f"Sold {t['coin']} at {f(t['pout'])} ({'stop' if t['why'] == 'stop' else 'trend exit: 20- or 10-day low'}); bought {t['in']} at {f(t['pin'])}: {t['R']:+.1f}R, {usd(t['pl'], True)}.\nAccount {usd(ct['equity'])}.", "chart_with_upwards_trend" if t["pl"] > 0 else "chart_with_downwards_trend")
             add(t["in"] + "T24", f"ctrend|{t['coin']}|{t['in']}|in", f"Crypto trend: BUY {t['coin']}", f"Bought {t['coin']} at {f(t['pin'])} on a 55-day high ({t['in']} close).", "rocket")
         for o in ct.get("open", []):
             add(o["in"] + "T24", f"ctrend|{o['coin']}|{o['in']}|in", f"Crypto trend: BUY {o['coin']}", f"Bought {usd(o['value'])} of {o['coin']} at {f(o['pin'])} on a 55-day high ({o['in']} close). Stop {f(o['stop'])}.\nAccount {usd(ct['equity'])}.", "rocket")
+    ca = load("carry_paper.json")
+    if ca:  # crypto carry: one alert when a coin's trade opens, one when it closes
+        for t in ca.get("trades", []):
+            add(t["in"] + "T24", f"carry|{t['coin']}|{t['in']}|in", f"Crypto carry: OPEN {t['coin']}", f"Bought {t['coin']} and shorted the same amount of its perpetual future ({t['in']} close).", "moneybag")
+            add(t["out"] + "T24", f"carry|{t['coin']}|{t['in']}|out", f"Crypto carry: CLOSE {t['coin']}, {usd(t['pl'], True)}",
+                f"Closed the {t['coin']} carry trade opened {t['in']} ({t['why']}): {usd(t['pl'], True)}, of which {usd(t['funding'])} was funding.\nAccount {usd(ca['equity'])}.", "moneybag")
+        for c, h in ca.get("halves", {}).items():
+            if h.get("on") and h.get("since"):
+                add(h["since"] + "T24", f"carry|{c}|{h['since']}|in", f"Crypto carry: OPEN {c}", f"Bought {usd(h['position'])} of {c} and shorted the same amount of its perpetual future ({h['since']} close)."
+                    + (f" Funding over the last 7 days: {h['funding_7d'] * 100:.1f}% a year." if h.get("funding_7d") is not None else "") + f"\nAccount {usd(ca['equity'])}.", "moneybag")
     mo = load("moon_paper.json")
     if mo and mo.get("hist", {}).get("dates"):  # moonshot: only the big moments
         if mo.get("switched"):
