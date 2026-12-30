@@ -15,7 +15,17 @@
   "overnight": "Buys SPY at every close, sells at the next open",
   "vaa": "Holding SHY",
   "sig9": "TQQQ 47% / bonds 53%",
-  "volman": "14% SPY / 86% T-bills"
+  "volman": "14% SPY / 86% T-bills",
+  "gtaa": "Holding SPY 20% / VNQ 20% (60% T-bills)",
+  "sector": "Holding XLE 33% / XLP 33% / XLV 33%",
+  "adm": "Holding TLT",
+  "haa": "In T-bills",
+  "aaa": "Holding DBC 17% / EWJ 6% / IEF 71% / VGK 5%",
+  "ibs": "In T-bills",
+  "tom": "In T-bills",
+  "paired": "Holding SPY",
+  "double7": "In T-bills",
+  "tltme": "Holding TLT"
  },
  "tpy": {
   "gem": 1.7,
@@ -33,7 +43,17 @@
   "overnight": 252.0,
   "vaa": 7.2,
   "sig9": 3.3,
-  "volman": 10.5
+  "volman": 10.5,
+  "gtaa": 6.7,
+  "sector": 6.9,
+  "adm": 3.7,
+  "haa": 7.1,
+  "aaa": 12.0,
+  "ibs": 54.1,
+  "tom": 24.0,
+  "paired": 2.0,
+  "double7": 20.1,
+  "tltme": 24.1
  },
  "asof": "2026-12-29"
 }
