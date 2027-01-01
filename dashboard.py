@@ -188,7 +188,7 @@ if os.path.exists("improved/site.json"):  # improved bots: test results + the tw
         if os.path.exists(f): D["imp"][k] = json.load(open(f))
 if os.path.exists("fast_stats.json"): D["fast"] = json.load(open("fast_stats.json"))  # fast (4-6 h) strategies: backtest
 if os.path.exists("fast_paper.json"): D["fastp"] = json.load(open("fast_paper.json"))  # and their simulated accounts
-for k in ("sip", "zdte", "pivot", "ctrend", "carry"):  # stocks-in-play opening-range bot, 0DTE options bot: backtest + simulated account
+for k in ("sip", "zdte", "pivot", "ctrend", "carry", "small"):  # stocks-in-play opening-range bot, 0DTE options bot: backtest + simulated account
     if os.path.exists(f"{k}_stats.json"): D[k] = {**json.load(open(f"{k}_stats.json")), "paper": json.load(open(f"{k}_paper.json")) if os.path.exists(f"{k}_paper.json") else None}
 if "ctrend" in D and "weekly" in D["ctrend"] and "v5" in E:  # crypto trend mixed with the ETF bot: weekly, rebalanced monthly
     try:

@@ -1,6 +1,7 @@
 """Simulated paper accounts for the crypto trend bot (no broker orders):
   ctrend_paper.json  $100,000 with the final settings from fattail/improve.json
   moon_paper.json    $150 "moonshot": the same bot with leverage (crypto.MOON), started 2026-12-28
+  small_paper.json   $100,000 small-coin experiment (crypto.SMALL: coins ranked 21-100), started on its first run
 Every run it downloads the finished daily candles of every Binance USDT coin (public data) from 300 days before the start, plus the
 T-bill yield for interest on idle cash, and replays them through crypto.sim, opening trades only from the start day. Same code as the
 backtest, so a missed run simply catches up. A day counts once its candle has closed (00:00 UTC). python fattail/paper.py"""
@@ -10,7 +11,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import crypto as C
 
 FIN = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "improve.json")))["final"]
-ACCOUNTS = [("ctrend_paper.json", 100_000.0, FIN, "crypto trend"), ("moon_paper.json", 150.0, {**FIN, **C.MOON}, "moonshot")]
+ACCOUNTS = [("ctrend_paper.json", 100_000.0, FIN, "crypto trend"), ("moon_paper.json", 150.0, {**FIN, **C.MOON}, "moonshot"),
+            ("small_paper.json", 100_000.0, {**FIN, **C.SMALL}, "small coins")]
 
 
 def main():

@@ -109,6 +109,16 @@ def events():
             add(t["in"] + "T24", f"ctrend|{t['coin']}|{t['in']}|in", f"Crypto trend: BUY {t['coin']}", f"Bought {t['coin']} at {f(t['pin'])} on a 55-day high ({t['in']} close).", "rocket")
         for o in ct.get("open", []):
             add(o["in"] + "T24", f"ctrend|{o['coin']}|{o['in']}|in", f"Crypto trend: BUY {o['coin']}", f"Bought {usd(o['value'])} of {o['coin']} at {f(o['pin'])} on a 55-day high ({o['in']} close). Stop {f(o['stop'])}.\nAccount {usd(ct['equity'])}.", "rocket")
+    sm = load("small_paper.json")
+    if sm:  # small-coin experiment: same alerts as crypto trend
+        f = lambda v: "n/a" if v is None else f"${v:,.2f}" if v >= 1 else f"${v:.4g}"
+        why = {"stop": "stop", "trail": "trend exit: 20- or 10-day low", "halted": "trading halted or delisted", "liquidated": "liquidated"}
+        for t in sm.get("trades", []):
+            add(t["out"] + "T24", f"small|{t['coin']}|{t['in']}|out", f"Small coins: SELL {t['coin']}, {t['R']:+.1f}R, {usd(t['pl'], True)}" if t.get("R") is not None else f"Small coins: SELL {t['coin']}",
+                f"Sold {t['coin']} ({why.get(t['why'], t['why'])}), bought {t['in']} at {f(t['pin'])}, sold {t['out']} at {f(t['pout'])}: {usd(t['pl'], True)}.\nAccount {usd(sm['equity'])}.", "game_die")
+            add(t["in"] + "T24", f"small|{t['coin']}|{t['in']}|in", f"Small coins: BUY {t['coin']}", f"Bought {t['coin']} at {f(t['pin'])} on a 55-day high ({t['in']} close).", "game_die")
+        for o in sm.get("open", []):
+            add(o["in"] + "T24", f"small|{o['coin']}|{o['in']}|in", f"Small coins: BUY {o['coin']}", f"Bought {usd(o['value'])} of {o['coin']} at {f(o['pin'])} on a 55-day high ({o['in']} close). Stop {f(o['stop'])}.\nAccount {usd(sm['equity'])}.", "game_die")
     ca = load("carry_paper.json")
     if ca:  # crypto carry: one alert when a coin's trade opens, one when it closes
         for t in ca.get("trades", []):

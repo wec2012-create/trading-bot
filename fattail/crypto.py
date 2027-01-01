@@ -17,11 +17,15 @@ NOT = {"USDC", "BUSD", "TUSD", "USDP", "PAX", "DAI", "FDUSD", "USD1", "RLUSD", "
        "SUSD", "USDSB", "UST", "USTC", "WBTC", "WBETH", "BETH", "PAXG", "XAUT", "BTCST", "BKRW", "BIDR", "IDRT", "BVND", "TRY", "BRL", "NGN", "RUB", "UAH", "ZAR"}
 LEVERED = re.compile(r"(UP|DOWN|BULL|BEAR)$"); NOT_LEVERED = {"JUP", "SYRUP", "CETUS"}
 LUNA_END = pd.Timestamp("2022-05-13")
+# Tokenized stocks and ETFs (NVDAB, TSLAB, SPYB, ...): Binance lists them as coins named with a "B" on the end, all first listed from
+# June 2026 on. They are not crypto, so any name ending in B (3+ letters) first seen on or after this date is left out (SHIB is older).
+STOCKS_FROM = pd.Timestamp("2026-06-01")
 BASE = dict(systems=((55, 20),), risk=0.005, stopn=2.0, nlen=20, trail=None, pyramid=0, step=0.5, btc=None, cost=0.0025, cap=1.0, volsize=None, wcap=None, istop=None, top=None, cash=None, rs=None, borrow=None, liq=None, switch=None,
-            ddcut=None, mvol=None, bexit=None, bma=200, bearrisk=None, bcoin=False)
+            ddcut=None, mvol=None, bexit=None, bma=200, bearrisk=None, bcoin=False, rank=None, minqv=None)
 # Round 5 options (off by default): ddcut = Turtle drawdown rule (size new trades as if the account were 20% smaller for every
 # `ddcut` it is below its peak); mvol = (lo, hi): risk x BTC's median 30-day volatility so far / its current one, kept within
 # lo..hi; bexit = n: while BTC is below its `bma`-day average, exit on an n-day low instead of the system's exit (kept in round 5).
+# rank / minqv: see SMALL below.
 # Round 6 options: bearrisk = risk multiplier for new trades while BTC is below that average; bcoin = also use the n-day exit
 # when the coin itself is below its own `bma`-day average.
 
@@ -30,6 +34,10 @@ BASE = dict(systems=((55, 20),), risk=0.005, stopn=2.0, nlen=20, trail=None, pyr
 # account per trade, positions up to 10x the account, borrowing at 10% a year, liquidated if at the day's lows the account falls to 1%
 # of the positions. Once it reaches 6.67x its start ($1,000), phase 2: 1.5% risk and at most 2x, about half the growth-optimal leverage
 # in the backtest (fattail/moon.py has the numbers). Most months it loses; it is a lottery ticket, not an investment.
+# Small coins (experiment, Jan 2027): the same rules on the coins ranked 21st-100th by 30-day dollar volume (at least $2M a day), half
+# the risk, no coin above 10% of the account, 0.5% costs each way. Picked from six versions on 2020-22; all six lost money from 2023
+# on in the backtest (see smallcoin/report.py). rank needs top >= its upper end.
+SMALL = dict(risk=0.00375, wcap=0.10, top=100, rank=[20, 100], minqv=2e6, cash=0.003, bexit=10, bcoin=True, cost=0.005)
 MOON = dict(bexit=None, bcoin=False, risk=0.15, cap=10, borrow=0.10, liq=0.01, switch=(6.67, {"risk": 0.015, "cap": 2}))  # bexit/bcoin off: the moonshot keeps the rules it was tested with
 
 
@@ -62,7 +70,9 @@ def sim(p, start=None, lo=None, op=None, qv=None, rate=None, **kw):
     elig = np.ones((n, m), bool)
     if P["top"]:
         a = qv.reindex(index=days, columns=cols).rolling(30, min_periods=30).mean().shift(1)
-        elig = (a.rank(axis=1, ascending=False) <= P["top"]).to_numpy()
+        rk = a.rank(axis=1, ascending=False)
+        elig = ((rk > P["rank"][0]) & (rk <= P["rank"][1]) if P["rank"] else rk <= P["top"]).to_numpy()  # rank=(lo, hi): only coins ranked lo+1..hi (small-coin bot)
+        if P["minqv"]: elig = elig & (a >= P["minqv"]).to_numpy()
     if P["rs"]:  # relative strength: a coin other than BTC may only be bought when its price in BTC is also at a new rs-day high
         rb = p.div(p["BTC"], axis=0); rsok = (rb > rb.rolling(P["rs"]).max().shift(1)).to_numpy(); rsok[:, cols.index("BTC")] = True
         elig = elig & rsok
@@ -180,10 +190,11 @@ def split_luna(f):
 
 
 def clean(p, v):
-    """Daily closes p and dollar volumes v of all coins -> (closes, volumes) without the non-coins; volume is blanked on days a coin
+    """Daily closes p and dollar volumes v of all coins -> (closes, volumes) without the non-coins (incl. tokenized stocks); volume is blanked on days a coin
     is too calm to be a real coin (price range under 3% over 30 days), so it cannot rank among the 8."""
     p = split_luna(p); v = split_luna(v).where(p.notna())
-    cols = [c for c in p.columns if c not in NOT and not (LEVERED.search(c) and c not in NOT_LEVERED)]
+    fv = p.apply(lambda s: s.first_valid_index())
+    cols = [c for c in p.columns if c not in NOT and not (LEVERED.search(c) and c not in NOT_LEVERED) and not (len(c) >= 3 and c.endswith("B") and pd.notna(fv[c]) and fv[c] >= STOCKS_FROM)]
     p, v = p[cols], v[cols]; calm = p.rolling(30).max() / p.rolling(30).min() < 1.03
     return p, v.where(~calm)
 
