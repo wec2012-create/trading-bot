@@ -1,47 +1,51 @@
 {
  "start": "2026-12-30",
- "equity": 99692.55,
- "last_day": "2026-12-31",
+ "equity": NaN,
+ "last_day": "2027-01-01",
  "hist": {
   "dates": [
    "2026-12-30",
-   "2026-12-31"
+   "2026-12-31",
+   "2027-01-01"
   ],
   "equity": [
    99677.6,
-   99692.55
+   NaN,
+   NaN
   ],
   "btc": [
    100000.0,
-   98765.94
+   98765.94,
+   94762.06
   ]
  },
  "halves": {
   "BTC": {
    "on": true,
-   "value": 49848.68,
-   "position": 33232.45,
+   "value": NaN,
+   "position": NaN,
    "since": "2026-12-30",
-   "funding_so_far": 8.76,
-   "funding_7d": 0.0665,
-   "price": 49382.95
+   "funding_so_far": NaN,
+   "funding_7d": 0.0581,
+   "price": 47381.01
   },
   "ETH": {
    "on": true,
-   "value": 49843.87,
-   "position": 33229.25,
+   "value": NaN,
+   "position": NaN,
    "since": "2026-12-30",
-   "funding_so_far": 6.88,
-   "funding_7d": 0.0471,
-   "price": 1599.62
+   "funding_so_far": NaN,
+   "funding_7d": 0.0432,
+   "price": 1550.28
   }
  },
  "trades": [],
  "funding_source": {
   "binance_to": "2026-12",
   "okx_days": [
-   "2027-01-01"
+   "2027-01-01",
+   "2027-01-02"
   ]
  },
- "updated": "2027-01-01T23:03:39+00:00"
+ "updated": "2027-01-02T08:47:59+00:00"
 }
